@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STM32F103C8T6 项目配置器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0d1117;
+            color: #c9d1d9;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            padding: 20px 30px;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            color: #58a6ff;
+            margin-bottom: 8px;
+        }
+        
+        .header p {
+            color: #8b949e;
+            font-size: 14px;
+        }
+        
+        .main-container {
+            display: grid;
+            grid-template-columns: 320px 1fr 400px;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        @media (max-width: 1200px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* 左侧面板 - 模块选择 */
+        .panel {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        
+        .panel-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #f0f6fc;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .panel-title::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            background: #58a6ff;
+            border-radius: 2px;
+        }
+        
+        .module-category {
+            margin-bottom: 20px;
+        }
+        
+        .category-title {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: #8b949e;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+        
+        .module-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .module-item:hover {
+            border-color: #58a6ff;
+            background: #161b22;
+        }
+        
+        .module-item.selected {
+            border-color: #238636;
+            background: rgba(35, 134, 54, 0.1);
+        }
+        
+        .module-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 12px;
+            accent-color: #238636;
+        }
+        
+        .module-info {
+            flex: 1;
+        }
+        
+        .module-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: #f0f6fc;
+        }
+        
+        .module-desc {
+            font-size: 12px;
+            color: #8b949e;
+            margin-top: 2px;
+        }
+        
+        /* 中间 - 接线图 */
+        .wiring-panel {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 500px;
+        }
+        
+        .mcu-container {
+            display: flex;
+            justify-content: center;
+            margin: 40px 0;
+        }
+        
+        .mcu-board {
+            background: #1a5f1a;
+            border: 2px solid #2ea043;
+            border-radius: 8px;
+            padding: 20px;
+            position: relative;
+            width: 200px;
+        }
+        
+        .mcu-label {
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 15px;
+        }
+        
+        .mcu-chip {
+            background: #000;
+            border: 1px solid #444;
+            border-radius: 4px;
+            padding: 30px 10px;
+            text-align: center;
+            font-family: monospace;
+            font-size: 11px;
+            color: #888;
+        }
+        
+        .pin-row {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 10px;
+        }
+        
+        .pin {
+            width: 20px;
+            height: 8px;
+            background: #c9d1d9;
+            border-radius: 1px;
+        }
+        
+        .modules-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .module-card {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .module-card-title {
+            font-size: 13px;
+            font-weight: 500;
+            color: #f0f6fc;
+            margin-bottom: 8px;
+        }
+        
+        .module-card-pins {
+            font-size: 11px;
+            color: #8b949e;
+            font-family: monospace;
+        }
+        
+        /* 右侧 - 引脚分配 */
+        .pin-panel {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        
+        .pin-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        
+        .pin-table th {
+            text-align: left;
+            padding: 10px 8px;
+            border-bottom: 1px solid #30363d;
+            color: #8b949e;
+            font-weight: 500;
+        }
+        
+        .pin-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #21262d;
+        }
+        
+        .pin-name {
+            font-family: monospace;
+            color: #58a6ff;
+            font-weight: 500;
+        }
+        
+        .pin-function {
+            color: #c9d1d9;
+        }
+        
+        .pin-module {
+            font-size: 11px;
+            color: #8b949e;
+        }
+        
+        .pin-conflict {
+            color: #f85149;
+        }
+        
+        /* 代码生成按钮 */
+        .generate-btn {
+            width: 100%;
+            padding: 14px;
+            background: #238636;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.2s;
+        }
+        
+        .generate-btn:hover {
+            background: #2ea043;
+        }
+        
+        /* 代码弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            color: #8b949e;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        .modal-close:hover {
+            color: #f0f6fc;
+        }
+        
+        .code-tabs {
+            display: flex;
+            gap: 4px;
+            padding: 0 20px;
+            border-bottom: 1px solid #30363d;
+        }
+        
+        .code-tab {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            color: #8b949e;
+            cursor: pointer;
+            font-size: 13px;
+            border-bottom: 2px solid transparent;
+        }
+        
+        .code-tab.active {
+            color: #58a6ff;
+            border-bottom-color: #58a6ff;
+        }
+        
+        .code-content {
+            flex: 1;
+            overflow: auto;
+            padding: 20px;
+        }
+        
+        .code-block {
+            display: none;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 20px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-x: auto;
+            white-space: pre;
+        }
+        
+        .code-block.active {
+            display: block;
+        }
+        
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 6px 12px;
+            background: #21262d;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #c9d1d9;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        
+        .copy-btn:hover {
+            background: #30363d;
+        }
+        
+        .code-wrapper {
+            position: relative;
+        }
+        
+        /* 状态指示 */
+        .status-bar {
+            display: flex;
+            gap: 20px;
+            padding: 15px 20px;
+            background: #0d1117;
+            border-top: 1px solid #30363d;
+            font-size: 13px;
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        
+        .status-dot.ok { background: #238636; }
+        .status-dot.warn { background: #d29922; }
+        .status-dot.error { background: #f85149; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔧 STM32F103C8T6 项目配置器</h1>
+        <p>选择外设模块，自动生成接线图和代码框架</p>
+    </div>
+    
+    <div class="main-container">
+        <!-- 左侧：模块选择 -->
+        <div class="panel">
+            <div class="panel-title">选择外设模块</div>
+            
+            <div class="module-category">
+                <div class="category-title">运动控制</div>
+                <div class="module-item" data-module="l298n">
+                    <input type="checkbox" id="l298n">
+                    <div class="module-info">
+                        <div class="module-name">L298N 电机驱动</div>
+                        <div class="module-desc">双路直流电机驱动，PWM调速</div>
+                    </div>
+                </div>
+                <div class="module-item" data-module="tb6612">
+                    <input type="checkbox" id="tb6612">
+                    <div class="module-info">
+                        <div class="module-name">TB6612FNG 电机驱动</div>
+                        <div class="module-desc">高效率MOSFET驱动，发热更低</div>
+                    </div>
+                </div>
+                <div class="module-item" data-module="servo">
+                    <input type="checkbox" id="servo">
+                    <div class="module-info">
+                        <div class="module-name">舵机控制</div>
+                        <div class="module-desc">SG90/MG995等舵机，用于转向</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="module-category">
+                <div class="category-title">通信模块</div>
+                <div class="module-item" data-module="hc05">
+                    <input type="checkbox" id="hc05">
+                    <div class="module-info">
+                        <div class="module-name">HC-05 蓝牙模块</div>
+                        <div class="module-desc">蓝牙2.0串口透传，手机控制</div>
+                    </div>
+                </div>
+                <div class="module-item" data-module="nrf24">
+                    <input type="checkbox" id="nrf24">
+                    <div class="module-info">
+                        <div class="module-name">NRF24L01 无线模块</div>
+                        <div class="module-desc">2.4G无线通信，低延迟</div>
+                    </div>
+                </div>
+                <div class="module-item" data-module="esp8266">
+                    <input type="checkbox" id="esp8266">
+                    <div class="module-info">
+                        <div class="module-name">ESP8266 WiFi模块</div>
+                        <div class="module-desc">WiFi通信，可联网控制</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="module-category">
+                <div class="category-title">传感器</div>
+                <div class="module-item" data-module="hcsr04">
+                    <input type="checkbox" id="hcsr04">
+                    <div class="module-info">
+                        <div class="module-name">HC-SR04 超声波</div>
+                        <div class="module-desc">测距模块，避障应用</div>
+                    </div>
+                </div>
+                <div class="module-item" data-module="ir">
+                    <input type="checkbox" id="ir">
+                    <div class="module-info">
+                        <div class="module-name">红外循迹模块</div>
+                        <div class="module-desc">TCRT5000，循线小车</div>
+                    </div>
+                </div>
+                <div class="module-item" data-module="mpu6050">
+                    <input type="checkbox" id="mpu6050">
+                    <div class="module-info">
+                        <div class="module-name">MPU6050 姿态传感器</div>
+                        <div class="module-desc">六轴加速度计+陀螺仪</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="module-category">
+                <div class="category-title">人机交互</div>
+                <div class="module-item" data-module="oled">
+                    <input type="checkbox" id="oled">
+                    <div class="module-info">
+                        <div class="module-name">OLED显示屏</div>
+                        <div class="module-desc">0.96寸 I2C接口，显示状态</div>
+                    </div>
+                </div>
+                <div class="module-item" data-module="encoder">
+                    <input type="checkbox" id="encoder">
+                    <div class="module-info">
+                        <div class="module-name">旋转编码器</div>
+                        <div class="module-desc">EC11编码器，菜单导航</div>
+                    </div>
+                </div>
+                <div class="module-item" data-module="mini12864">
+                    <input type="checkbox" id="mini12864">
+                    <div class="module-info">
+                        <div class="module-name">MINI12864 LCD</div>
+                        <div class="module-desc">128×64点阵屏，SPI接口，带中文字库</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 中间：接线图 -->
+        <div class="wiring-panel">
+            <div class="panel-title">接线示意图</div>
+            
+            <div class="mcu-container">
+                <div class="mcu-board">
+                    <div class="mcu-label">STM32F103C8T6</div>
+                    <div class="mcu-chip">
+                        STM32<br><br>
+                        C8T6<br><br>
+                        ARM Cortex-M3
+                    </div>
+                    <div class="pin-row">
+                        <span>3.3V</span>
+                        <span>GND</span>
+                        <span>5V</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modules-display" id="modulesDisplay">
+                <div style="text-align: center; color: #8b949e; padding: 40px;">
+                    请在左侧选择外设模块<br>
+                    接线图将在此显示
+                </div>
+            </div>
+        </div>
+        
+        <!-- 右侧：引脚分配 -->
+        <div class="pin-panel">
+            <div class="panel-title">引脚分配表</div>
+            
+            <table class="pin-table">
+                <thead>
+                    <tr>
+                        <th>引脚</th>
+                        <th>功能</th>
+                        <th>用途</th>
+                    </tr>
+                </thead>
+                <tbody id="pinTableBody">
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #8b949e;">
+                            选择模块后显示引脚分配
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- 引脚讲解表 -->
+            <div id="pinGuideSection" style="display: none; margin-top: 20px; border-top: 1px solid #30363d; padding-top: 15px;">
+                <div class="panel-title" style="font-size: 14px;">📖 引脚详解</div>
+                <div id="pinGuideContent" style="font-size: 12px; line-height: 1.8; max-height: 300px; overflow-y: auto;">
+                </div>
+            </div>
+
+            <button class="generate-btn" onclick="generateCode()">
+                🚀 生成代码
+            </button>
+            
+            <div class="status-bar">
+                <div class="status-item">
+                    <span class="status-dot ok" id="statusDot"></span>
+                    <span id="statusText">就绪</span>
+                </div>
+                <div class="status-item">
+                    <span>已选模块: <strong id="moduleCount">0</strong></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 代码弹窗 -->
+    <div class="modal" id="codeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">生成的代码</div>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="code-tabs">
+                <button class="code-tab active" onclick="switchTab('main')">main.c</button>
+                <button class="code-tab" onclick="switchTab('motor')">motor.c</button>
+                <button class="code-tab" onclick="switchTab('usart')">usart.c</button>
+                <button class="code-tab" onclick="switchTab('lcd')">lcd.c</button>
+                <button class="code-tab" onclick="switchTab('cubemx')">CubeMX配置</button>
+            </div>
+            <div class="code-content">
+                <div class="code-wrapper">
+                    <pre class="code-block active" id="code-main"></pre>
+                    <pre class="code-block" id="code-motor"></pre>
+                    <pre class="code-block" id="code-usart"></pre>
+                    <pre class="code-block" id="code-lcd"></pre>
+                    <pre class="code-block" id="code-cubemx"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模块配置定义
+        const moduleConfigs = {
+            l298n: {
+                name: 'L298N 电机驱动',
+                pins: [
+                    { pin: 'PA0', function: 'TIM2_CH1', use: '左电机PWM (ENA)' },
+                    { pin: 'PA1', function: 'TIM2_CH2', use: '右电机PWM (ENB)' },
+                    { pin: 'PB12', function: 'GPIO_Output', use: '左电机方向1 (IN1)' },
+                    { pin: 'PB13', function: 'GPIO_Output', use: '左电机方向2 (IN2)' },
+                    { pin: 'PB14', function: 'GPIO_Output', use: '右电机方向1 (IN3)' },
+                    { pin: 'PB15', function: 'GPIO_Output', use: '右电机方向2 (IN4)' }
+                ]
+            },
+            tb6612: {
+                name: 'TB6612FNG 电机驱动',
+                pins: [
+                    { pin: 'PA0', function: 'TIM2_CH1', use: '左电机PWM (PWMA)' },
+                    { pin: 'PA1', function: 'TIM2_CH2', use: '右电机PWM (PWMB)' },
+                    { pin: 'PB12', function: 'GPIO_Output', use: '左电机方向1 (AIN1)' },
+                    { pin: 'PB13', function: 'GPIO_Output', use: '左电机方向2 (AIN2)' },
+                    { pin: 'PB14', function: 'GPIO_Output', use: '右电机方向1 (BIN1)' },
+                    { pin: 'PB15', function: 'GPIO_Output', use: '右电机方向2 (BIN2)' },
+                    { pin: 'PB5', function: 'GPIO_Output', use: '待机控制 (STBY)' }
+                ]
+            },
+            servo: {
+                name: '舵机控制',
+                pins: [
+                    { pin: 'PA2', function: 'TIM2_CH3', use: '舵机1 PWM' },
+                    { pin: 'PA3', function: 'TIM2_CH4', use: '舵机2 PWM' }
+                ]
+            },
+            hc05: {
+                name: 'HC-05 蓝牙模块',
+                pins: [
+                    { pin: 'PA9', function: 'USART1_TX', use: '蓝牙RX (接收)' },
+                    { pin: 'PA10', function: 'USART1_RX', use: '蓝牙TX (发送)' },
+                    { pin: 'PB10', function: 'GPIO_Output', use: '蓝牙状态灯 (可选)' }
+                ]
+            },
+            nrf24: {
+                name: 'NRF24L01 无线模块',
+                pins: [
+                    { pin: 'PA5', function: 'SPI1_SCK', use: 'SCK' },
+                    { pin: 'PA6', function: 'SPI1_MISO', use: 'MISO' },
+                    { pin: 'PA7', function: 'SPI1_MOSI', use: 'MOSI' },
+                    { pin: 'PA4', function: 'GPIO_Output', use: 'CE' },
+                    { pin: 'PA3', function: 'GPIO_Output', use: 'CSN' },
+                    { pin: 'PA2', function: 'GPIO_Input', use: 'IRQ' }
+                ]
+            },
+            esp8266: {
+                name: 'ESP8266 WiFi模块',
+                pins: [
+                    { pin: 'PA2', function: 'USART2_TX', use: 'ESP RX' },
+                    { pin: 'PA3', function: 'USART2_RX', use: 'ESP TX' },
+                    { pin: 'PA4', function: 'GPIO_Output', use: 'ESP RST (复位)' }
+                ]
+            },
+            hcsr04: {
+                name: 'HC-SR04 超声波',
+                pins: [
+                    { pin: 'PA6', function: 'GPIO_Output', use: 'Trig (触发)' },
+                    { pin: 'PA7', function: 'GPIO_Input', use: 'Echo (回响)' }
+                ]
+            },
+            ir: {
+                name: '红外循迹模块',
+                pins: [
+                    { pin: 'PB3', function: 'GPIO_Input', use: '左侧传感器' },
+                    { pin: 'PB4', function: 'GPIO_Input', use: '中间传感器' },
+                    { pin: 'PB5', function: 'GPIO_Input', use: '右侧传感器' }
+                ]
+            },
+            mpu6050: {
+                name: 'MPU6050 姿态传感器',
+                pins: [
+                    { pin: 'PB6', function: 'I2C1_SCL', use: 'I2C时钟' },
+                    { pin: 'PB7', function: 'I2C1_SDA', use: 'I2C数据' },
+                    { pin: 'PB8', function: 'GPIO_Input', use: '中断引脚 (可选)' }
+                ]
+            },
+            oled: {
+                name: 'OLED显示屏',
+                pins: [
+                    { pin: 'PB6', function: 'I2C1_SCL', use: 'I2C时钟' },
+                    { pin: 'PB7', function: 'I2C1_SDA', use: 'I2C数据' }
+                ]
+            },
+            encoder: {
+                name: '旋转编码器',
+                pins: [
+                    { pin: 'PA8', function: 'GPIO_Input', use: 'CLK (A相)' },
+                    { pin: 'PA9', function: 'GPIO_Input', use: 'DT (B相)' },
+                    { pin: 'PA10', function: 'GPIO_Input', use: 'SW (按键)' }
+                ]
+            },
+            mini12864: {
+                name: 'MINI12864 LCD 显示屏',
+                pins: [
+                    { pin: 'PA4', function: 'GPIO_Output', use: 'CS 片选' },
+                    { pin: 'PA5', function: 'SPI1_SCK', use: 'SCK 时钟' },
+                    { pin: 'PA6', function: 'SPI1_MISO', use: 'MISO (可选)' },
+                    { pin: 'PA7', function: 'SPI1_MOSI', use: 'MOSI 数据' },
+                    { pin: 'PB0', function: 'GPIO_Output', use: 'RST 复位' },
+                    { pin: 'PB1', function: 'GPIO_Output', use: 'RS/DC 数据命令' },
+                    { pin: 'PB10', function: 'GPIO_Output', use: 'LED 背光控制' }
+                ]
+            }
+        };
+        
+        // 选中的模块
+        let selectedModules = new Set();
+
+        // 引脚详解数据
+        const pinGuideData = {
+            l298n: {
+                title: 'L298N 电机驱动',
+                description: '双H桥直流电机驱动芯片，可同时驱动两路电机，每路最大2A电流。',
+                pins: [
+                    { name: 'ENA/ENB', desc: '使能端，接PWM输出控制转速。PWM占空比0-100%对应速度0-100%' },
+                    { name: 'IN1/IN2', desc: '左电机方向控制。IN1=1,IN2=0正转；IN1=0,IN2=1反转；相同则刹车' },
+                    { name: 'IN3/IN4', desc: '右电机方向控制。逻辑同IN1/IN2' },
+                    { name: 'OUT1/2', desc: '左电机输出，接直流电机两线' },
+                    { name: 'OUT3/4', desc: '右电机输出，接直流电机两线' },
+                    { name: '12V/GND/5V', desc: '电源接口。12V接电池正极，GND共地，5V是模块输出的稳压电源给单片机' }
+                ],
+                notes: '注意：L298N压降约2V，输入12V电机实际得到约10V。发热大需加散热片。'
+            },
+            tb6612: {
+                title: 'TB6612FNG 电机驱动',
+                description: 'MOSFET H桥驱动，效率比L298N高，发热小，每路1.2A持续电流。',
+                pins: [
+                    { name: 'PWMA/PWMB', desc: 'PWM输入控制转速，同L298N的ENA/ENB' },
+                    { name: 'AIN1/AIN2', desc: '左电机方向控制' },
+                    { name: 'BIN1/BIN2', desc: '右电机方向控制' },
+                    { name: 'STBY', desc: '待机控制，高电平使能芯片，低电平进入低功耗待机' },
+                    { name: 'AO1/AO2', desc: '左电机输出' },
+                    { name: 'BO1/BO2', desc: '右电机输出' },
+                    { name: 'VM', desc: '电机电源，2.5-13.5V' },
+                    { name: 'VCC', desc: '逻辑电源，接3.3V或5V' }
+                ],
+                notes: '优势：导通电阻仅0.5Ω，压降小效率高。STBY可接单片机IO控制休眠。'
+            },
+            servo: {
+                title: '舵机控制 (SG90/MG995)',
+                description: '舵机通过PWM脉宽控制角度，周期20ms，脉宽0.5-2.5ms对应0-180度。',
+                pins: [
+                    { name: '信号线(黄/橙)', desc: '接PWM输出，如TIM2_CH3/CH4' },
+                    { name: '电源线(红)', desc: '接5V，注意电流需求：SG90约100mA，MG995可达1A' },
+                    { name: '地线(棕/黑)', desc: '共地连接' }
+                ],
+                notes: '注意：多个舵机同时工作电流大，建议单独供电，不要直接用单片机5V输出。'
+            },
+            hc05: {
+                title: 'HC-05 蓝牙模块',
+                description: '蓝牙2.0串口透传模块，配对后相当于无线串口线，默认波特率9600。',
+                pins: [
+                    { name: 'TXD', desc: '模块发送端 → 接单片机RX (PA10)' },
+                    { name: 'RXD', desc: '模块接收端 → 接单片机TX (PA9)，注意电平3.3V' },
+                    { name: 'VCC', desc: '接3.3V或5V (模块兼容)' },
+                    { name: 'GND', desc: '共地' },
+                    { name: 'STATE', desc: '连接状态输出，未连接低电平，连接后高电平(可选)' },
+                    { name: 'EN/KEY', desc: 'AT模式控制，上拉进入AT命令模式配置参数' }
+                ],
+                notes: '通信是交叉接法：模块TX→单片机RX，模块RX→单片机TX。首次使用建议先AT命令修改名称密码。'
+            },
+            nrf24: {
+                title: 'NRF24L01 无线模块',
+                description: '2.4GHz无线收发，SPI通信，最高2Mbps，适合遥控器、无线传感器。',
+                pins: [
+                    { name: 'VCC', desc: '接3.3V！注意不是5V' },
+                    { name: 'GND', desc: '共地' },
+                    { name: 'CE', desc: '芯片使能，高电平启动发送/接收' },
+                    { name: 'CSN', desc: 'SPI片选，低电平选中' },
+                    { name: 'SCK', desc: 'SPI时钟' },
+                    { name: 'MOSI', desc: 'SPI主机输出从机输入' },
+                    { name: 'MISO', desc: 'SPI主机输入从机输出' },
+                    { name: 'IRQ', desc: '中断输出，低电平表示有事件(发送完成/收到数据)' }
+                ],
+                notes: '关键：必须3.3V供电！5V会烧。建议100nF电容靠近模块电源脚滤波。'
+            },
+            esp8266: {
+                title: 'ESP8266 WiFi模块',
+                description: '低成本WiFi解决方案，可AT指令控制或刷固件独立运行。',
+                pins: [
+                    { name: 'VCC', desc: '接3.3V' },
+                    { name: 'GND', desc: '共地' },
+                    { name: 'TXD', desc: '串口发送 → 单片机RX' },
+                    { name: 'RXD', desc: '串口接收 → 单片机TX (3.3V电平)' },
+                    { name: 'RST', desc: '复位，低电平复位' },
+                    { name: 'CH_PD/EN', desc: '芯片使能，接高电平' }
+                ],
+                notes: '注意：ESP8266启动时电流可达300mA，电源要足够。串口电平3.3V，5V单片机建议分压或电平转换。'
+            },
+            hcsr04: {
+                title: 'HC-SR04 超声波测距',
+                description: '通过发射超声波测量距离，范围2cm-4m，精度3mm。',
+                pins: [
+                    { name: 'VCC', desc: '接5V' },
+                    { name: 'Trig', desc: '触发端，发送≥10μs的高电平脉冲启动测量' },
+                    { name: 'Echo', desc: '回响端，输出高电平，持续时间=声波往返时间' },
+                    { name: 'GND', desc: '共地' }
+                ],
+                notes: '测距公式：距离(cm) = 高电平时间(μs) × 0.017 或 时间/58。测量周期建议>60ms避免干扰。'
+            },
+            ir: {
+                title: '红外循迹模块 (TCRT5000)',
+                description: '红外对管检测地面反射，区分黑线(吸收)和白线(反射)。',
+                pins: [
+                    { name: 'VCC', desc: '接3.3V或5V' },
+                    { name: 'GND', desc: '共地' },
+                    { name: 'OUT/D0', desc: '数字输出，检测到黑线时电平变化(模块有可调阈值)' },
+                    { name: 'AO', desc: '模拟输出(部分模块有)，可接ADC获取灰度值' }
+                ],
+                notes: '使用技巧：模块上有电位器调节检测灵敏度/距离，建议距离地面1-2cm。多路传感器并排可实现PID循迹。'
+            },
+            mpu6050: {
+                title: 'MPU6050 姿态传感器',
+                description: '集成3轴加速度计+3轴陀螺仪，I2C通信，用于姿态检测、平衡车。',
+                pins: [
+                    { name: 'VCC', desc: '接3.3V或5V (模块有稳压)' },
+                    { name: 'GND', desc: '共地' },
+                    { name: 'SCL', desc: 'I2C时钟线，需上拉电阻(模块通常已带)' },
+                    { name: 'SDA', desc: 'I2C数据线' },
+                    { name: 'XDA/XCL', desc: '辅助I2C，可外接磁力计如HMC5883L' },
+                    { name: 'ADO', desc: '地址选择，接地=0x68，接VCC=0x69' },
+                    { name: 'INT', desc: '中断输出，数据准备好或检测到运动时触发' }
+                ],
+                notes: 'I2C地址默认0x68。需要DMP固件或卡尔曼滤波融合数据才能得到稳定姿态角。'
+            },
+            oled: {
+                title: 'OLED显示屏 (SSD1306)',
+                description: '0.96寸128×64点阵，I2C接口，自发光无需背光，功耗低。',
+                pins: [
+                    { name: 'VCC', desc: '接3.3V或5V' },
+                    { name: 'GND', desc: '共地' },
+                    { name: 'SCL', desc: 'I2C时钟' },
+                    { name: 'SDA', desc: 'I2C数据' }
+                ],
+                notes: 'I2C地址通常是0x78或0x7A。支持多种字体和图形绘制，刷新率快适合动画。'
+            },
+            encoder: {
+                title: '旋转编码器 (EC11)',
+                description: '增量式编码器，两相输出判断旋转方向和步数，带按键。',
+                pins: [
+                    { name: 'CLK/A', desc: 'A相脉冲，旋转时输出方波' },
+                    { name: 'DT/B', desc: 'B相脉冲，与A相有90°相位差，用于判断方向' },
+                    { name: 'SW', desc: '按键开关，按下导通' },
+                    { name: '+/VCC', desc: '接3.3V或5V' },
+                    { name: 'GND', desc: '共地' }
+                ],
+                notes: '工作原理：正转时A相领先B相90°，反转时B相领先。可用外部中断或定时器编码器模式读取。'
+            },
+            mini12864: {
+                title: 'MINI12864 LCD 显示屏',
+                description: '128×64点阵液晶，SPI接口，内置中文字库，带背光。',
+                pins: [
+                    { name: 'VCC', desc: '接3.3V或5V' },
+                    { name: 'GND', desc: '共地' },
+                    { name: 'CS', desc: '片选，低电平选中芯片' },
+                    { name: 'RST', desc: '复位，低电平复位' },
+                    { name: 'RS/DC', desc: '数据/命令选择，0=命令，1=数据' },
+                    { name: 'SCK', desc: 'SPI时钟' },
+                    { name: 'MOSI', desc: 'SPI数据输入' },
+                    { name: 'LED', desc: '背光控制，高电平点亮，可PWM调光' }
+                ],
+                notes: '控制器可能是ST7567/UC1701/SSD1306等，初始化序列需匹配。中文字库调用方式参考厂家例程。'
+            }
+        };
+        
+        // 模块选择事件
+        document.querySelectorAll('.module-item').forEach(item => {
+            item.addEventListener('click', function(e) {
+                if (e.target.type === 'checkbox') return;
+                const checkbox = this.querySelector('input[type="checkbox"]');
+                checkbox.checked = !checkbox.checked;
+                toggleModule(this.dataset.module, checkbox.checked);
+            });
+            
+            const checkbox = item.querySelector('input[type="checkbox"]');
+            checkbox.addEventListener('change', function() {
+                toggleModule(item.dataset.module, this.checked);
+            });
+        });
+        
+        function toggleModule(moduleId, isSelected) {
+            const item = document.querySelector(`[data-module="${moduleId}"]`);
+            if (isSelected) {
+                selectedModules.add(moduleId);
+                item.classList.add('selected');
+            } else {
+                selectedModules.delete(moduleId);
+                item.classList.remove('selected');
+            }
+            updateDisplay();
+        }
+        
+        function updateDisplay() {
+            // 更新模块计数
+            document.getElementById('moduleCount').textContent = selectedModules.size;
+            
+            // 更新模块显示
+            const display = document.getElementById('modulesDisplay');
+            if (selectedModules.size === 0) {
+                display.innerHTML = `
+                    <div style="text-align: center; color: #8b949e; padding: 40px; grid-column: 1/-1;">
+                        请在左侧选择外设模块<br>
+                        接线图将在此显示
+                    </div>
+                `;
+            } else {
+                display.innerHTML = Array.from(selectedModules).map(id => {
+                    const config = moduleConfigs[id];
+                    return `
+                        <div class="module-card">
+                            <div class="module-card-title">${config.name}</div>
+                            <div class="module-card-pins">
+                                ${config.pins.map(p => `${p.pin}: ${p.use.split(' ')[0]}`).join('<br>')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            
+            // 更新引脚表
+            updatePinTable();
+
+            // 更新引脚讲解
+            updatePinGuide();
+
+            // 检查冲突
+            checkConflicts();
+        }
+
+        function updatePinGuide() {
+            const guideSection = document.getElementById('pinGuideSection');
+            const guideContent = document.getElementById('pinGuideContent');
+
+            if (selectedModules.size === 0) {
+                guideSection.style.display = 'none';
+                return;
+            }
+
+            guideSection.style.display = 'block';
+            let html = '';
+
+            selectedModules.forEach(id => {
+                const guide = pinGuideData[id];
+                if (!guide) return;
+
+                html += `
+                    <div style="margin-bottom: 16px; padding: 12px; background: #0d1117; border-radius: 8px; border-left: 3px solid #58a6ff;">
+                        <div style="font-weight: 600; color: #58a6ff; margin-bottom: 6px;">${guide.title}</div>
+                        <div style="color: #8b949e; margin-bottom: 10px; line-height: 1.6;">${guide.description}</div>
+                        <div style="margin-bottom: 8px;">
+                            ${guide.pins.map(p => `
+                                <div style="display: flex; margin-bottom: 4px;">
+                                    <span style="color: #f0883e; font-weight: 500; min-width: 90px; flex-shrink: 0;">${p.name}</span>
+                                    <span style="color: #c9d1d9;">${p.desc}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                        ${guide.notes ? `<div style="color: #d29922; font-size: 11px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #21262d;">💡 ${guide.notes}</div>` : ''}
+                    </div>
+                `;
+            });
+
+            guideContent.innerHTML = html;
+        }
+        
+        function updatePinTable() {
+            const tbody = document.getElementById('pinTableBody');
+            const allPins = [];
+            
+            selectedModules.forEach(id => {
+                const config = moduleConfigs[id];
+                config.pins.forEach(p => {
+                    allPins.push({ ...p, module: config.name });
+                });
+            });
+            
+            // 按引脚排序
+            allPins.sort((a, b) => a.pin.localeCompare(b.pin));
+            
+            if (allPins.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #8b949e;">
+                            选择模块后显示引脚分配
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = allPins.map(p => `
+                    <tr data-pin="${p.pin}">
+                        <td><span class="pin-name">${p.pin}</span></td>
+                        <td class="pin-function">${p.function}</td>
+                        <td>
+                            <div>${p.use}</div>
+                            <div class="pin-module">${p.module}</div>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+        
+        function checkConflicts() {
+            const pinCount = {};
+            selectedModules.forEach(id => {
+                moduleConfigs[id].pins.forEach(p => {
+                    pinCount[p.pin] = (pinCount[p.pin] || 0) + 1;
+                });
+            });
+            
+            let hasConflict = false;
+            Object.entries(pinCount).forEach(([pin, count]) => {
+                const rows = document.querySelectorAll(`[data-pin="${pin}"]`);
+                if (count > 1) {
+                    hasConflict = true;
+                    rows.forEach(row => {
+                        row.querySelector('.pin-name').classList.add('pin-conflict');
+                    });
+                }
+            });
+            
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            if (hasConflict) {
+                dot.className = 'status-dot error';
+                text.textContent = '存在引脚冲突';
+            } else if (selectedModules.size > 0) {
+                dot.className = 'status-dot ok';
+                text.textContent = '配置正常';
+            } else {
+                dot.className = 'status-dot ok';
+                text.textContent = '就绪';
+            }
+        }
+        
+        function generateCode() {
+            if (selectedModules.size === 0) {
+                alert('请至少选择一个模块');
+                return;
+            }
+            
+            const hasMotor = selectedModules.has('l298n') || selectedModules.has('tb6612');
+            const hasBluetooth = selectedModules.has('hc05');
+            const hasUsart = hasBluetooth || selectedModules.has('esp8266');
+            
+            // 生成 main.c
+            const mainCode = generateMainCode(hasMotor, hasBluetooth);
+            document.getElementById('code-main').textContent = mainCode;
+            
+            // 生成 motor.c
+            const motorCode = hasMotor ? generateMotorCode() : '// 未选择电机驱动模块';
+            document.getElementById('code-motor').textContent = motorCode;
+            
+            // 生成 usart.c
+            const usartCode = hasUsart ? generateUsartCode(hasBluetooth) : '// 未选择通信模块';
+            document.getElementById('code-usart').textContent = usartCode;
+            
+            // 生成 LCD 代码
+            const hasLCD = selectedModules.has('mini12864');
+            const lcdCode = hasLCD ? generateLCDCode() : '// 未选择LCD显示屏';
+            document.getElementById('code-lcd').textContent = lcdCode;
+            
+            // 生成 CubeMX 配置
+            const cubemxCode = generateCubeMXConfig();
+            document.getElementById('code-cubemx').textContent = cubemxCode;
+            
+            document.getElementById('codeModal').classList.add('active');
+        }
+        
+        function generateMainCode(hasMotor, hasBluetooth) {
+            const hasLCD = selectedModules.has('mini12864');
+            const hasMotorLocal = hasMotor;
+            let includes = '#include "main.h"\n#include "tim.h"\n';
+            if (hasBluetooth) includes += '#include "usart.h"\n';
+            if (hasLCD) includes += '#include "lcd.h"\n';
+
+            let code = `${includes}
+
+/* USER CODE BEGIN PV */
+${hasBluetooth ? 'uint8_t rx_buffer[16];\nuint8_t rx_index = 0;' : ''}
+/* USER CODE END PV */
+
+void SystemClock_Config(void);
+
+int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();
+    
+    MX_GPIO_Init();
+    MX_TIM2_Init();
+${hasBluetooth ? '    MX_USART1_UART_Init();\n    HAL_UART_Receive_IT(&huart1, &rx_buffer[rx_index], 1);' : ''}
+    
+    /* USER CODE BEGIN 2 */
+    HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
+    HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2);
+    
+    ${hasMotorLocal ? 'Motor_Init();\n    Motor_Stop();' : ''}
+    ${hasLCD ? 'LCD_Init();\n    LCD_DrawString(0, 0, "System Ready");\n    LCD_Refresh();' : ''}
+    /* USER CODE END 2 */
+    
+    while (1)
+    {
+        /* USER CODE BEGIN 3 */
+        ${hasBluetooth ? '// 蓝牙指令在 HAL_UART_RxCpltCallback 中处理\n        HAL_Delay(10);' : 'HAL_Delay(100);'}
+        /* USER CODE END 3 */
+    }
+}
+
+${hasBluetooth ? `
+/* 蓝牙接收中断回调 */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    if (huart->Instance == USART1)
+    {
+        if (rx_buffer[rx_index] == '\\n' || rx_buffer[rx_index] == '\\r')
+        {
+            rx_buffer[rx_index] = '\\0';
+            Process_Command((char*)rx_buffer);
+            rx_index = 0;
+        }
+        else
+        {
+            rx_index++;
+            if (rx_index >= 16) rx_index = 0;
+        }
+        HAL_UART_Receive_IT(&huart1, &rx_buffer[rx_index], 1);
+    }
+}
+
+/* 指令解析: F100-前进速度100, B050-后退速度50, L-左转, R-右转, S-停止 */
+void Process_Command(char *cmd)
+{
+    int speed = 0;
+    switch (cmd[0])
+    {
+        case 'F':
+            sscanf(cmd+1, "%d", &speed);
+            Motor_Forward(speed);
+            break;
+        case 'B':
+            sscanf(cmd+1, "%d", &speed);
+            Motor_Backward(speed);
+            break;
+        case 'L':
+            Motor_Left(80);
+            break;
+        case 'R':
+            Motor_Right(80);
+            break;
+        case 'S':
+        default:
+            Motor_Stop();
+            break;
+    }
+}` : ''}
+
+void SystemClock_Config(void)
+{
+    // CubeMX 自动生成
+}`;
+            return code;
+        }
+        
+        function generateMotorCode() {
+            const isL298N = selectedModules.has('l298n');
+            const driverName = isL298N ? 'L298N' : 'TB6612FNG';
+            
+            return `/* ${driverName} 电机驱动控制 */
+#include "motor.h"
+
+/* 引脚定义 */
+#define ENA_PIN    GPIO_PIN_0   // PA0  TIM2_CH1
+#define ENB_PIN    GPIO_PIN_1   // PA1  TIM2_CH2
+#define IN1_PIN    GPIO_PIN_12  // PB12
+#define IN2_PIN    GPIO_PIN_13  // PB13
+#define IN3_PIN    GPIO_PIN_14  // PB14
+#define IN4_PIN    GPIO_PIN_15  // PB15
+${!isL298N ? '#define STBY_PIN   GPIO_PIN_5   // PB5' : ''}
+
+#define ENA_PORT   GPIOA
+#define ENB_PORT   GPIOA
+#define IN1_PORT   GPIOB
+#define IN2_PORT   GPIOB
+#define IN3_PORT   GPIOB
+#define IN4_PORT   GPIOB
+${!isL298N ? '#define STBY_PORT  GPIOB' : ''}
+
+extern TIM_HandleTypeDef htim2;
+
+void Motor_Init(void)
+{
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    
+    __HAL_RCC_GPIOB_CLK_ENABLE();
+    
+    GPIO_InitStruct.Pin = IN1_PIN | IN2_PIN | IN3_PIN | IN4_PIN${!isL298N ? ' | STBY_PIN' : ''};
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+    
+    ${!isL298N ? 'HAL_GPIO_WritePin(STBY_PORT, STBY_PIN, GPIO_PIN_SET); // 解除待机' : ''}
+    Motor_Stop();
+}
+
+/* 设置PWM占空比: 0-100 */
+static void Set_Speed(uint8_t speed)
+{
+    if (speed > 100) speed = 100;
+    uint16_t pulse = (speed * 1000) / 100;  // 假设ARR=999
+    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, pulse);
+    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, pulse);
+}
+
+void Motor_Forward(uint8_t speed)
+{
+    Set_Speed(speed);
+    HAL_GPIO_WritePin(IN1_PORT, IN1_PIN, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(IN2_PORT, IN2_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(IN3_PORT, IN3_PIN, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(IN4_PORT, IN4_PIN, GPIO_PIN_RESET);
+}
+
+void Motor_Backward(uint8_t speed)
+{
+    Set_Speed(speed);
+    HAL_GPIO_WritePin(IN1_PORT, IN1_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(IN2_PORT, IN2_PIN, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(IN3_PORT, IN3_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(IN4_PORT, IN4_PIN, GPIO_PIN_SET);
+}
+
+void Motor_Left(uint8_t speed)
+{
+    Set_Speed(speed);
+    // 左轮后退，右轮前进
+    HAL_GPIO_WritePin(IN1_PORT, IN1_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(IN2_PORT, IN2_PIN, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(IN3_PORT, IN3_PIN, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(IN4_PORT, IN4_PIN, GPIO_PIN_RESET);
+}
+
+void Motor_Right(uint8_t speed)
+{
+    Set_Speed(speed);
+    // 左轮前进，右轮后退
+    HAL_GPIO_WritePin(IN1_PORT, IN1_PIN, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(IN2_PORT, IN2_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(IN3_PORT, IN3_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(IN4_PORT, IN4_PIN, GPIO_PIN_SET);
+}
+
+void Motor_Stop(void)
+{
+    Set_Speed(0);
+    HAL_GPIO_WritePin(IN1_PORT, IN1_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(IN2_PORT, IN2_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(IN3_PORT, IN3_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(IN4_PORT, IN4_PIN, GPIO_PIN_RESET);
+}`;
+        }
+        
+        function generateUsartCode(hasBluetooth) {
+            return `/* USART1 配置 - ${hasBluetooth ? 'HC-05蓝牙通信' : '串口通信'} */
+#include "usart.h"
+
+UART_HandleTypeDef huart1;
+
+void MX_USART1_UART_Init(void)
+{
+    huart1.Instance = USART1;
+    huart1.Init.BaudRate = 9600;  // HC-05默认波特率
+    huart1.Init.WordLength = UART_WORDLENGTH_8B;
+    huart1.Init.StopBits = UART_STOPBITS_1;
+    huart1.Init.Parity = UART_PARITY_NONE;
+    huart1.Init.Mode = UART_MODE_TX_RX;
+    huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+    huart1.Init.OverSampling = UART_OVERSAMPLING_16;
+    
+    if (HAL_UART_Init(&huart1) != HAL_OK)
+    {
+        Error_Handler();
+    }
+}
+
+void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
+{
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    
+    if(uartHandle->Instance==USART1)
+    {
+        __HAL_RCC_USART1_CLK_ENABLE();
+        __HAL_RCC_GPIOA_CLK_ENABLE();
+        
+        // PA9 TX, PA10 RX
+        GPIO_InitStruct.Pin = GPIO_PIN_9 | GPIO_PIN_10;
+        GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+        GPIO_InitStruct.Pull = GPIO_PULLUP;
+        GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+        HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+        
+        HAL_NVIC_SetPriority(USART1_IRQn, 0, 0);
+        HAL_NVIC_EnableIRQ(USART1_IRQn);
+    }
+}
+
+void USART1_IRQHandler(void)
+{
+    HAL_UART_IRQHandler(&huart1);
+}`;
+        }
+
+        function generateLCDCode() {
+            return `/* MINI12864 LCD 显示屏驱动 (ST7567/UC1701 控制器) */
+#include "lcd.h"
+
+/* 引脚定义 - 根据接线修改 */
+#define LCD_CS_PORT     GPIOA
+#define LCD_CS_PIN      GPIO_PIN_4
+#define LCD_SCK_PORT    GPIOA
+#define LCD_SCK_PIN     GPIO_PIN_5
+#define LCD_MOSI_PORT   GPIOA
+#define LCD_MOSI_PIN    GPIO_PIN_7
+#define LCD_RST_PORT    GPIOB
+#define LCD_RST_PIN     GPIO_PIN_0
+#define LCD_DC_PORT     GPIOB
+#define LCD_DC_PIN      GPIO_PIN_1
+#define LCD_LED_PORT    GPIOB
+#define LCD_LED_PIN     GPIO_PIN_10
+
+#define LCD_CS_LOW()    HAL_GPIO_WritePin(LCD_CS_PORT, LCD_CS_PIN, GPIO_PIN_RESET)
+#define LCD_CS_HIGH()   HAL_GPIO_WritePin(LCD_CS_PORT, LCD_CS_PIN, GPIO_PIN_SET)
+#define LCD_DC_CMD()    HAL_GPIO_WritePin(LCD_DC_PORT, LCD_DC_PIN, GPIO_PIN_RESET)
+#define LCD_DC_DATA()   HAL_GPIO_WritePin(LCD_DC_PORT, LCD_DC_PIN, GPIO_PIN_SET)
+#define LCD_RST_LOW()   HAL_GPIO_WritePin(LCD_RST_PORT, LCD_RST_PIN, GPIO_PIN_RESET)
+#define LCD_RST_HIGH()  HAL_GPIO_WritePin(LCD_RST_PORT, LCD_RST_PIN, GPIO_PIN_SET)
+#define LCD_LED_ON()    HAL_GPIO_WritePin(LCD_LED_PORT, LCD_LED_PIN, GPIO_PIN_SET)
+#define LCD_LED_OFF()   HAL_GPIO_WritePin(LCD_LED_PORT, LCD_LED_PIN, GPIO_PIN_RESET)
+
+/* 常用指令 */
+#define LCD_DISPLAY_OFF     0xAE
+#define LCD_DISPLAY_ON      0xAF
+#define LCD_SET_PAGE        0xB0
+#define LCD_SET_COL_H       0x10
+#define LCD_SET_COL_L       0x00
+#define LCD_SET_START_LINE  0x40
+
+static uint8_t lcd_buffer[8][128];  // 显存 8页 x 128列
+
+/* 软件SPI发送字节 */
+static void LCD_SPI_WriteByte(uint8_t data)
+{
+    for (int i = 0; i < 8; i++)
+    {
+        HAL_GPIO_WritePin(LCD_SCK_PORT, LCD_SCK_PIN, GPIO_PIN_RESET);
+        if (data & 0x80)
+            HAL_GPIO_WritePin(LCD_MOSI_PORT, LCD_MOSI_PIN, GPIO_PIN_SET);
+        else
+            HAL_GPIO_WritePin(LCD_MOSI_PORT, LCD_MOSI_PIN, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(LCD_SCK_PORT, LCD_SCK_PIN, GPIO_PIN_SET);
+        data <<= 1;
+    }
+}
+
+/* 写命令 */
+static void LCD_WriteCmd(uint8_t cmd)
+{
+    LCD_CS_LOW();
+    LCD_DC_CMD();
+    LCD_SPI_WriteByte(cmd);
+    LCD_CS_HIGH();
+}
+
+/* 写数据 */
+static void LCD_WriteData(uint8_t data)
+{
+    LCD_CS_LOW();
+    LCD_DC_DATA();
+    LCD_SPI_WriteByte(data);
+    LCD_CS_HIGH();
+}
+
+/* 初始化 */
+void LCD_Init(void)
+{
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+    __HAL_RCC_GPIOB_CLK_ENABLE();
+    
+    /* 配置GPIO */
+    GPIO_InitStruct.Pin = LCD_CS_PIN | LCD_SCK_PIN | LCD_MOSI_PIN;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+    
+    GPIO_InitStruct.Pin = LCD_RST_PIN | LCD_DC_PIN | LCD_LED_PIN;
+    HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+    
+    /* 复位 */
+    LCD_CS_HIGH();
+    LCD_RST_HIGH();
+    HAL_Delay(1);
+    LCD_RST_LOW();
+    HAL_Delay(10);
+    LCD_RST_HIGH();
+    HAL_Delay(10);
+    
+    /* 初始化序列 */
+    LCD_WriteCmd(0xE2);  // 软件复位
+    HAL_Delay(10);
+    LCD_WriteCmd(0x2C);  // 升压步骤1
+    HAL_Delay(5);
+    LCD_WriteCmd(0x2E);  // 升压步骤2
+    HAL_Delay(5);
+    LCD_WriteCmd(0x2F);  // 升压步骤3
+    HAL_Delay(5);
+    LCD_WriteCmd(0x24);  // 设置对比度 (0x20-0x27)
+    LCD_WriteCmd(0x81);  // 对比度微调
+    LCD_WriteCmd(0x15);  // 对比度值
+    LCD_WriteCmd(0xA2);  // 偏置比 1/9
+    LCD_WriteCmd(0xC8);  // 行扫描顺序
+    LCD_WriteCmd(0xA0);  // 列扫描顺序
+    LCD_WriteCmd(0x40);  // 起始行
+    LCD_WriteCmd(LCD_DISPLAY_ON);
+    
+    LCD_Clear();
+    LCD_LED_ON();
+}
+
+/* 清屏 */
+void LCD_Clear(void)
+{
+    memset(lcd_buffer, 0, sizeof(lcd_buffer));
+    LCD_Refresh();
+}
+
+/* 刷新显示 */
+void LCD_Refresh(void)
+{
+    for (uint8_t page = 0; page < 8; page++)
+    {
+        LCD_WriteCmd(LCD_SET_PAGE + page);
+        LCD_WriteCmd(LCD_SET_COL_H);
+        LCD_WriteCmd(LCD_SET_COL_L);
+        
+        LCD_CS_LOW();
+        LCD_DC_DATA();
+        for (uint8_t col = 0; col < 128; col++)
+        {
+            LCD_SPI_WriteByte(lcd_buffer[page][col]);
+        }
+        LCD_CS_HIGH();
+    }
+}
+
+/* 画点 */
+void LCD_DrawPixel(uint8_t x, uint8_t y, uint8_t color)
+{
+    if (x >= 128 || y >= 64) return;
+    
+    uint8_t page = y / 8;
+    uint8_t bit = y % 8;
+    
+    if (color)
+        lcd_buffer[page][x] |= (1 << bit);
+    else
+        lcd_buffer[page][x] &= ~(1 << bit);
+}
+
+/* 显示字符 (6x8) */
+void LCD_DrawChar(uint8_t x, uint8_t y, char c)
+{
+    extern const uint8_t ASCII_6x8[];
+    uint16_t offset = (c - 32) * 6;
+    
+    for (uint8_t i = 0; i < 6; i++)
+    {
+        uint8_t data = ASCII_6x8[offset + i];
+        for (uint8_t j = 0; j < 8; j++)
+        {
+            LCD_DrawPixel(x + i, y + j, (data >> j) & 1);
+        }
+    }
+}
+
+/* 显示字符串 */
+void LCD_DrawString(uint8_t x, uint8_t y, const char *str)
+{
+    while (*str && x < 122)
+    {
+        LCD_DrawChar(x, y, *str++);
+        x += 6;
+    }
+}`;
+        }
+
+        function generateCubeMXConfig() {
+            let config = `【STM32CubeMX 配置步骤】
+
+1. 选择芯片: STM32F103C8Tx
+
+2. 时钟配置:
+   - HSE: Crystal/Ceramic Resonator
+   - 系统时钟: 72MHz
+
+3. 外设配置:
+`;
+            
+            if (selectedModules.has('l298n') || selectedModules.has('tb6612')) {
+                config += `
+【TIM2 - PWM输出】
+- Channel1: PWM Generation CH1  (PA0)
+- Channel2: PWM Generation CH2  (PA1)
+- Prescaler: 71
+- Counter Period: 999  (PWM频率 = 72MHz/(72*1000) = 1kHz)
+`;
+            }
+            
+            if (selectedModules.has('hc05') || selectedModules.has('esp8266')) {
+                config += `
+【USART1】
+- Baud Rate: 9600
+- Word Length: 8 Bits
+- Stop Bits: 1
+- Parity: None
+- NVIC: USART1 global interrupt [√]
+`;
+            }
+            
+            if (selectedModules.has('mpu6050') || selectedModules.has('oled')) {
+                config += `
+【I2C1】
+- I2C Speed: Fast Mode (400kHz)
+- PB6: I2C1_SCL
+- PB7: I2C1_SDA
+`;
+            }
+
+            if (selectedModules.has('mini12864')) {
+                config += `
+【SPI1 - 软件模拟或硬件SPI】
+- PA5: SPI1_SCK
+- PA7: SPI1_MOSI
+- PA4: GPIO_Output (CS)
+- PB0: GPIO_Output (RST)
+- PB1: GPIO_Output (DC/RS)
+- PB10: GPIO_Output (LED背光)
+`;
+            }
+            
+            config += `
+4. GPIO配置:
+`;
+            
+            selectedModules.forEach(id => {
+                const mod = moduleConfigs[id];
+                config += `\n【${mod.name}】\n`;
+                mod.pins.forEach(p => {
+                    if (p.function === 'GPIO_Output') {
+                        config += `- ${p.pin}: GPIO_Output, Level Low, No Pull-up\n`;
+                    } else if (p.function === 'GPIO_Input') {
+                        config += `- ${p.pin}: GPIO_Input, Pull-up\n`;
+                    }
+                });
+            });
+            
+            config += `
+5. 生成代码:
+   - Toolchain: MDK-ARM 或 STM32CubeIDE
+   - 勾选 "Generate peripheral initialization as a pair of .c/.h files"
+`;
+            
+            return config;
+        }
+        
+        function closeModal() {
+            document.getElementById('codeModal').classList.remove('active');
+        }
+        
+        function switchTab(tab) {
+            document.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.code-block').forEach(b => b.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(`code-${tab}`).classList.add('active');
+        }
+        
+        // 点击弹窗外部关闭
+        document.getElementById('codeModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+    </script>
+</body>
+</html>`
