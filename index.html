@@ -429,6 +429,50 @@
         .status-dot.ok { background: #238636; }
         .status-dot.warn { background: #d29922; }
         .status-dot.error { background: #f85149; }
+
+        /* 基础项目卡片 */
+        .project-card {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 12px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .project-card:hover {
+            border-color: #58a6ff;
+            background: #161b22;
+        }
+
+        .project-card.active {
+            border-color: #238636;
+            background: rgba(35, 134, 54, 0.15);
+        }
+
+        .project-icon {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        .project-name {
+            font-size: 11px;
+            color: #8b949e;
+        }
+
+        .project-card.active .project-name {
+            color: #58a6ff;
+        }
+
+        /* 代码弹窗 Tab栏扩展 */
+        .code-tabs {
+            display: flex;
+            gap: 4px;
+            padding: 0 20px;
+            border-bottom: 1px solid #30363d;
+            flex-wrap: wrap;
+        }
     </style>
 </head>
 <body>
@@ -442,6 +486,35 @@
         <div class="panel">
             <div class="panel-title">选择外设模块</div>
             
+            <!-- 基础项目快速入口 -->
+            <div class="panel-title" style="margin-bottom: 12px;">🎯 基础项目模板</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px;">
+                <div class="project-card" data-project="led-blink" onclick="selectProject('led-blink')">
+                    <div class="project-icon">💡</div>
+                    <div class="project-name">LED闪烁</div>
+                </div>
+                <div class="project-card" data-project="btn-led" onclick="selectProject('btn-led')">
+                    <div class="project-icon">🔘</div>
+                    <div class="project-name">按键控制</div>
+                </div>
+                <div class="project-card" data-project="pwm-breathe" onclick="selectProject('pwm-breathe')">
+                    <div class="project-icon">🌬️</div>
+                    <div class="project-name">呼吸灯</div>
+                </div>
+                <div class="project-card" data-project="adc-pot" onclick="selectProject('adc-pot')">
+                    <div class="project-icon">📊</div>
+                    <div class="project-name">ADC读取</div>
+                </div>
+                <div class="project-card" data-project="uart-print" onclick="selectProject('uart-print')">
+                    <div class="project-icon">📡</div>
+                    <div class="project-name">串口打印</div>
+                </div>
+                <div class="project-card" data-project="oled-display" onclick="selectProject('oled-display')">
+                    <div class="project-icon">🖥️</div>
+                    <div class="project-name">OLED显示</div>
+                </div>
+            </div>
+
             <div class="module-category">
                 <div class="category-title">运动控制</div>
                 <div class="module-item" data-module="l298n">
@@ -642,7 +715,59 @@
     </div>
 
     <script>
-        // 模块配置定义
+        // ========== 基础项目定义 ==========
+        const projectConfigs = {
+            'led-blink': {
+                name: 'LED 闪烁',
+                icon: '💡',
+                description: '最基础的实验，点亮PC13上的LED并闪烁',
+                modules: [], // 不依赖任何外设模块
+                requiredPins: ['PC13'],
+                coreCode: 'led_blink'
+            },
+            'btn-led': {
+                name: '按键控制 LED',
+                icon: '🔘',
+                description: '按键按下点亮LED，松开熄灭',
+                modules: [],
+                requiredPins: ['PC13', 'PA0'],
+                coreCode: 'btn_led'
+            },
+            'pwm-breathe': {
+                name: 'PWM 呼吸灯',
+                icon: '🌬️',
+                description: 'PWM渐变控制LED亮度，实现呼吸灯效果',
+                modules: [],
+                requiredPins: ['PC13', 'PA0'],
+                coreCode: 'pwm_breathe'
+            },
+            'adc-pot': {
+                name: 'ADC 读取电位器',
+                icon: '📊',
+                description: '读取电位器电压值，通过串口打印',
+                modules: [],
+                requiredPins: ['PA0'],
+                coreCode: 'adc_pot'
+            },
+            'uart-print': {
+                name: '串口通信打印',
+                icon: '📡',
+                description: 'USART1 发送数据到电脑串口助手',
+                modules: ['hc05'],
+                requiredPins: ['PA9', 'PA10'],
+                coreCode: 'uart_print'
+            },
+            'oled-display': {
+                name: 'OLED 显示数据',
+                icon: '🖥️',
+                description: '在OLED上显示文字和变量数值',
+                modules: ['oled'],
+                requiredPins: ['PB6', 'PB7'],
+                coreCode: 'oled_display'
+            }
+        };
+
+        // ========== 模块配置定义 ==========
         const moduleConfigs = {
             l298n: {
                 name: 'L298N 电机驱动',
@@ -1641,6 +1766,785 @@ void LCD_DrawString(uint8_t x, uint8_t y, const char *str)
         document.getElementById('codeModal').addEventListener('click', function(e) {
             if (e.target === this) closeModal();
         });
+
+        // ========== 基础项目 ==========
+        let activeProject = null;
+
+        function selectProject(projectId) {
+            const card = document.querySelector(`[data-project="${projectId}"]`);
+            if (activeProject === projectId) {
+                // 取消选中
+                activeProject = null;
+                card.classList.remove('active');
+                // 清除自动勾选的外设模块
+                const cfg = projectConfigs[projectId];
+                cfg.modules.forEach(m => {
+                    const cb = document.getElementById(m);
+                    if (cb) {
+                        cb.checked = false;
+                        toggleModule(m, false);
+                    }
+                });
+            } else {
+                // 选中项目
+                if (activeProject) {
+                    // 取消上一个
+                    document.querySelector(`[data-project="${activeProject}"]`)?.classList.remove('active');
+                    projectConfigs[activeProject].modules.forEach(m => {
+                        const cb = document.getElementById(m);
+                        if (cb) {
+                            cb.checked = false;
+                            toggleModule(m, false);
+                        }
+                    });
+                }
+                activeProject = projectId;
+                card.classList.add('active');
+                const cfg = projectConfigs[projectId];
+                // 自动勾选所需外设
+                cfg.modules.forEach(m => {
+                    const cb = document.getElementById(m);
+                    if (cb && !cb.checked) {
+                        cb.checked = true;
+                        toggleModule(m, true);
+                    }
+                });
+            }
+            updateDisplay();
+        }
+
+        function generateCode() {
+            if (activeProject) {
+                generateBasicProjectCode();
+                return;
+            }
+            if (selectedModules.size === 0) {
+                alert('请选择一个基础项目模板或外设模块');
+                return;
+            }
+            generateModuleCode();
+        }
+
+        function generateBasicProjectCode() {
+            const proj = projectConfigs[activeProject];
+            const code = generateProjectMainCode(proj.coreCode);
+            const cubemx = generateProjectCubeMX(proj.coreCode);
+
+            document.getElementById('code-main').textContent = code;
+            document.getElementById('code-motor').textContent = '// 本项目不需要电机驱动代码';
+            document.getElementById('code-usart').textContent = proj.coreCode === 'uart_print' ? generateUsartCode(true) : '// 本项目不需要串口代码';
+            document.getElementById('code-lcd').textContent = proj.coreCode === 'oled_display' ? generateOLEDCode() : '// 本项目不需要LCD代码';
+            document.getElementById('code-cubemx').textContent = cubemx;
+
+            // 重置tab状态
+            document.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.code-block').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.code-tab')[0].classList.add('active');
+            document.getElementById('code-main').classList.add('active');
+
+            document.getElementById('codeModal').classList.add('active');
+        }
+
+        function generateProjectMainCode(coreCode) {
+            switch (coreCode) {
+                case 'led_blink':
+                    return `#include "main.h"
+
+/* LED接在PC13（BluePill板载LED） */
+#define LED_PORT  GPIOC
+#define LED_PIN   GPIO_PIN_13
+
+void SystemClock_Config(void);
+
+int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();
+    MX_GPIO_Init();
+
+    /* 初始化PC13为输出 */
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    __HAL_RCC_GPIOC_CLK_ENABLE();
+    GPIO_InitStruct.Pin = LED_PIN;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+
+    while (1)
+    {
+        HAL_GPIO_TogglePin(LED_PORT, LED_PIN);
+        HAL_Delay(500);  // 500ms 翻转一次
+    }
+}
+
+void SystemClock_Config(void)
+{
+    // CubeMX 自动生成
+}`;
+
+                case 'btn_led':
+                    return `#include "main.h"
+
+/* LED: PC13 (板载)
+   按键: PA0 (外接按钮到GND，另一端接PA0) */
+#define LED_PORT  GPIOC
+#define LED_PIN   GPIO_PIN_13
+#define BTN_PORT  GPIOA
+#define BTN_PIN   GPIO_PIN_0
+
+void SystemClock_Config(void);
+
+int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();
+    MX_GPIO_Init();
+
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+    /* LED初始化 - PC13输出 */
+    __HAL_RCC_GPIOC_CLK_ENABLE();
+    GPIO_InitStruct.Pin = LED_PIN;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+
+    /* 按键初始化 - PA0输入，上拉 */
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+    GPIO_InitStruct.Pin = BTN_PIN;
+    GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+    GPIO_InitStruct.Pull = GPIO_PULLUP;  // 板上拉，按键按下时为低电平
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(BTN_PORT, &GPIO_InitStruct);
+
+    while (1)
+    {
+        if (HAL_GPIO_ReadPin(BTN_PORT, BTN_PIN) == GPIO_PIN_RESET)
+        {
+            HAL_GPIO_WritePin(LED_PORT, LED_PIN, GPIO_PIN_RESET);  // 按下点亮
+        }
+        else
+        {
+            HAL_GPIO_WritePin(LED_PORT, LED_PIN, GPIO_PIN_SET);    // 松开熄灭
+        }
+        HAL_Delay(10);  // 消抖延时
+    }
+}
+
+void SystemClock_Config(void)
+{
+    // CubeMX 自动生成
+}`;
+
+                case 'pwm_breathe':
+                    return `#include "main.h"
+
+/* LED: PC13 (PWM无法直接控制PC13，用PA0输出PWM驱动LED)
+   外接LED正极->330Ω电阻->PA0，负极->GND */
+#define LED_PORT  GPIOA
+#define LED_PIN   GPIO_PIN_0
+
+void SystemClock_Config(void);
+
+int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();
+    MX_GPIO_Init();
+    MX_TIM2_Init();
+
+    /* PA0初始化为TIM2_CH1 PWM输出 */
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+    GPIO_InitStruct.Pin = LED_PIN;
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+    GPIO_InitStruct.Alternate = GPIO_AF1_TIM2;
+    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+    /* 启动PWM */
+    HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
+
+    uint16_t brightness = 0;
+    uint8_t direction = 1;  // 1=亮度增加，0=亮度减小
+
+    while (1)
+    {
+        __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, brightness);
+
+        // 呼吸灯算法：亮度在0~999之间渐变
+        if (direction) {
+            brightness += 5;
+            if (brightness >= 999) direction = 0;
+        } else {
+            brightness -= 5;
+            if (brightness <= 0) direction = 1;
+        }
+
+        HAL_Delay(3);  // 调速度
+    }
+}
+
+void SystemClock_Config(void)
+{
+    // CubeMX 自动生成
+}
+
+/*
+【CubeMX 配置】
+TIM2 > Channel1: PWM Generation CH1 (PA0)
+TIM2 > Parameter Settings:
+  - Prescaler: 71  (72MHz/72 = 1MHz)
+  - Counter Period: 999  (1MHz/1000 = 1kHz PWM)
+→ PWM频率 = 72MHz / 72 / 1000 = 1000Hz
+*/`;
+
+                case 'adc_pot':
+                    return `#include "main.h"
+#include "adc.h"
+#include "usart.h"
+
+/* 电位器: 中间引脚接PA0，另外两端接3.3V和GND
+   LED: PC13 (可选，显示ADC值大小) */
+#define LED_PORT  GPIOC
+#define LED_PIN   GPIO_PIN_13
+
+void SystemClock_Config(void);
+
+int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();
+    MX_GPIO_Init();
+    MX_ADC1_Init();
+    MX_USART1_UART_Init();  // 打印ADC值到串口
+
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    __HAL_RCC_GPIOC_CLK_ENABLE();
+    GPIO_InitStruct.Pin = LED_PIN;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+
+    uint32_t adc_value;
+    uint16_t voltage;  // mV
+
+    char buf[64];
+
+    while (1)
+    {
+        // 启动ADC转换
+        HAL_ADC_Start(&hadc1);
+        HAL_ADC_PollForConversion(&hadc1, 10);
+
+        if (HAL_IS_BIT_SET(HAL_ADC_GetState(&hadc1), HAL_ADC_STATE_EOC_REG))
+        {
+            adc_value = HAL_ADC_GetValue(&hadc1);
+            voltage = (adc_value * 3300) / 4095;  // 12位ADC，参考电压3.3V
+
+            // 打印到串口
+            sprintf(buf, "ADC=%lu  Voltage=%umV\\r\\n", adc_value, voltage);
+            HAL_UART_Transmit(&huart1, (uint8_t*)buf, strlen(buf), 100);
+
+            // 可选：LED指示ADC值大小
+            HAL_GPIO_WritePin(LED_PORT, LED_PIN,
+                adc_value > 2048 ? GPIO_PIN_SET : GPIO_PIN_RESET);
+        }
+
+        HAL_Delay(500);
+    }
+}
+
+void SystemClock_Config(void)
+{
+    // CubeMX 自动生成
+}
+
+/*
+【CubeMX 配置】
+ADC1 > IN0 (PA0):
+  - Rank: ADC_CHANNEL_0
+  - Sampling Time: 1.5 Cycles (最小，可改为55.5Cycles提高精度)
+USART1:
+  - Baud Rate: 115200
+  - NVIC: USART1 global interrupt [√]
+*/`;
+
+                case 'uart_print':
+                    return `#include "main.h"
+#include <stdio.h>
+#include <string.h>
+
+/* USART1: PA9=TX, PA10=RX
+   用USB转TTL模块或蓝牙连接电脑串口助手，波特率115200 */
+
+void SystemClock_Config(void);
+
+/* 重定向printf到USART1 */
+PUTCHAR_PROTOTYPE
+{
+    HAL_UART_Transmit(&huart1, (uint8_t*)&ch, 1, 100);
+    return ch;
+}
+
+int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();
+    MX_GPIO_Init();
+    MX_USART1_UART_Init();
+
+    uint32_t counter = 0;
+
+    printf("\\r\\n===== STM32 UART Ready =====\\r\\n");
+    printf("System Clock: 72MHz\\r\\n");
+    printf("Baud Rate: 115200\\r\\n");
+    printf("===========================\\r\\n");
+
+    while (1)
+    {
+        printf("[%06lu] Hello from STM32! ADC_demo=%lu\\r\\n", counter++, 1234);
+        HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);  // LED指示运行
+        HAL_Delay(1000);
+    }
+}
+
+void SystemClock_Config(void)
+{
+    // CubeMX 自动生成
+}
+
+/*
+【CubeMX 配置】
+USART1:
+  - Mode: Asynchronous
+  - Baud Rate: 115200
+  - Word Length: 8 Bits, Stop Bits: 1, Parity: None
+  - NVIC: USART1 global interrupt [√]
+GPIO: PC13 -> GPIO_Output (板载LED)
+
+【KEIL/STM32CubeIDE 使用方法】
+在KEIL中，需在Target Options > C/C++ > Misc Controls 添加:
+  --u _printf_float (否则浮点数打印会出错)
+*/`;
+
+                case 'oled_display':
+                    return `#include "main.h"
+#include "oled.h"
+
+/* OLED: SCL=PB6, SDA=PB7 (I2C1)
+   接线: VCC->3.3V, GND->GND, SCL->PB6, SDA->PB7 */
+#define OLED_SCL_PORT  GPIOB
+#define OLED_SCL_PIN   GPIO_PIN_6
+#define OLED_SDA_PORT  GPIOB
+#define OLED_SDA_PIN   GPIO_PIN_7
+
+void SystemClock_Config(void);
+void I2C1_Init(void);
+
+/* 模拟I2C发送字节 */
+static void I2C_SendByte(uint8_t data)
+{
+    for (int i = 0; i < 8; i++)
+    {
+        HAL_GPIO_WritePin(OLED_SCL_PORT, OLED_SCL_PIN, GPIO_PIN_RESET);
+        HAL_Delay_us(2);
+        if (data & 0x80)
+            HAL_GPIO_WritePin(OLED_SDA_PORT, OLED_SDA_PIN, GPIO_PIN_SET);
+        else
+            HAL_GPIO_WritePin(OLED_SDA_PORT, OLED_SDA_PIN, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(OLED_SCL_PORT, OLED_SCL_PIN, GPIO_PIN_SET);
+        HAL_Delay_us(2);
+        data <<= 1;
+    }
+    // Wait for ACK
+    HAL_GPIO_WritePin(OLED_SCL_PORT, OLED_SCL_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(OLED_SDA_PORT, OLED_SDA_PIN, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(OLED_SCL_PORT, OLED_SCL_PIN, GPIO_PIN_SET);
+    HAL_Delay_us(2);
+    HAL_GPIO_WritePin(OLED_SCL_PORT, OLED_SCL_PIN, GPIO_PIN_RESET);
+}
+
+static void I2C_Start(void)
+{
+    HAL_GPIO_WritePin(OLED_SCL_PORT, OLED_SCL_PIN, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(OLED_SDA_PORT, OLED_SDA_PIN, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(OLED_SDA_PORT, OLED_SDA_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(OLED_SCL_PORT, OLED_SCL_PIN, GPIO_PIN_RESET);
+}
+
+static void I2C_Stop(void)
+{
+    HAL_GPIO_WritePin(OLED_SCL_PORT, OLED_SCL_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(OLED_SDA_PORT, OLED_SDA_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(OLED_SCL_PORT, OLED_SCL_PIN, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(OLED_SDA_PORT, OLED_SDA_PIN, GPIO_PIN_SET);
+}
+
+static void OLED_SendCmd(uint8_t cmd)
+{
+    I2C_Start();
+    I2C_SendByte(0x78);  // OLED I2C地址 0x78
+    I2C_SendByte(0x00);  // 命令模式
+    I2C_SendByte(cmd);
+    I2C_Stop();
+}
+
+static void OLED_SendData(uint8_t data)
+{
+    I2C_Start();
+    I2C_SendByte(0x78);
+    I2C_SendByte(0x40);  // 数据模式
+    I2C_SendByte(data);
+    I2C_Stop();
+}
+
+void OLED_Init(void)
+{
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    __HAL_RCC_GPIOB_CLK_ENABLE();
+    GPIO_InitStruct.Pin = OLED_SCL_PIN | OLED_SDA_PIN;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;  // 开漏输出
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+    HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+    HAL_Delay(100);
+    OLED_SendCmd(0xAE); // 关闭显示
+    OLED_SendCmd(0xD5); OLED_SendCmd(0x80);
+    OLED_SendCmd(0xA8); OLED_SendCmd(0x3F);
+    OLED_SendCmd(0xD3); OLED_SendCmd(0x00);
+    OLED_SendCmd(0x40);
+    OLED_SendCmd(0xA1); // 设置段重映射
+    OLED_SendCmd(0xC8); // COM扫描方向
+    OLED_SendCmd(0xDA); OLED_SendCmd(0x12);
+    OLED_SendCmd(0x81); OLED_SendCmd(0xCF);
+    OLED_SendCmd(0xD9); OLED_SendCmd(0xF1);
+    OLED_SendCmd(0xDB); OLED_SendCmd(0x30);
+    OLED_SendCmd(0x8D); OLED_SendCmd(0x14);
+    OLED_SendCmd(0xAF); // 开启显示
+}
+
+/* OLED清屏 */
+void OLED_Clear(void)
+{
+    for (int i = 0; i < 8; i++) {
+        OLED_SendCmd(0xB0 + i);
+        OLED_SendCmd(0x00);
+        OLED_SendCmd(0x10);
+        for (int j = 0; j < 128; j++)
+            OLED_SendData(0x00);
+    }
+}
+
+/* OLED 6x8字符点阵 */
+const uint8_t ASCII_6x8[][6] = {
+    {0x00,0x00,0x00,0x00,0x00,0x00}, // 空格
+    {0x00,0x00,0x5F,0x00,0x00,0x00}, // !
+    {0x00,0x07,0x03,0x00,0x14,0x00}, // "
+    {0x14,0x7F,0x14,0x7F,0x14,0x00}, // #
+    {0x24,0x2A,0x7F,0x2A,0x12,0x00}, // $
+    {0x23,0x13,0x08,0x64,0x62,0x00}, // %
+    {0x37,0x49,0x56,0x20,0x50,0x00}, // &
+    {0x00,0x00,0x07,0x00,0x00,0x00}, // '
+    {0x00,0x1C,0x22,0x41,0x00,0x00}, // (
+    {0x00,0x41,0x22,0x1C,0x00,0x00}, // )
+    {0x14,0x08,0x3E,0x08,0x14,0x00}, // *
+    {0x08,0x08,0x3E,0x08,0x08,0x00}, // +
+    {0x00,0x50,0x30,0x00,0x00,0x00}, // ,
+    {0x08,0x08,0x08,0x08,0x08,0x00}, // -
+    {0x00,0x60,0x60,0x00,0x00,0x00}, // .
+    {0x20,0x10,0x08,0x06,0x00,0x00}, // /
+    {0x3E,0x51,0x49,0x45,0x3E,0x00}, // 0
+    {0x00,0x42,0x7F,0x40,0x00,0x00}, // 1
+    {0x42,0x61,0x51,0x49,0x46,0x00}, // 2
+    {0x21,0x41,0x45,0x4B,0x31,0x00}, // 3
+    {0x18,0x14,0x12,0x7F,0x10,0x00}, // 4
+    {0x27,0x45,0x45,0x45,0x39,0x00}, // 5
+    {0x3C,0x4A,0x49,0x49,0x30,0x00}, // 6
+    {0x01,0x71,0x09,0x05,0x03,0x00}, // 7
+    {0x36,0x49,0x49,0x49,0x36,0x00}, // 8
+    {0x06,0x49,0x49,0x29,0x1E,0x00}, // 9
+    {0x00,0x36,0x36,0x00,0x00,0x00}, // :
+    {0x00,0x56,0x36,0x00,0x00,0x00}, // ;
+    {0x08,0x14,0x22,0x41,0x00,0x00}, // <
+    {0x14,0x14,0x14,0x14,0x14,0x00}, // =
+    {0x00,0x41,0x22,0x14,0x08,0x00}, // >
+    {0x02,0x01,0x51,0x09,0x06,0x00}, // ?
+    {0x3E,0x41,0x5D,0x55,0x1E,0x00}, // @
+    {0x7E,0x11,0x11,0x11,0x7E,0x00}, // A
+    {0x7F,0x49,0x49,0x49,0x36,0x00}, // B
+    {0x3E,0x41,0x41,0x41,0x22,0x00}, // C
+    {0x7F,0x41,0x41,0x22,0x1C,0x00}, // D
+    {0x7F,0x49,0x49,0x49,0x41,0x00}, // E
+    {0x7F,0x09,0x09,0x09,0x01,0x00}, // F
+    {0x3E,0x41,0x49,0x49,0x7A,0x00}, // G
+    {0x7F,0x08,0x08,0x08,0x7F,0x00}, // H
+    {0x00,0x41,0x7F,0x41,0x00,0x00}, // I
+    {0x30,0x40,0x41,0x5F,0x01,0x00}, // J
+    {0x7F,0x08,0x14,0x22,0x41,0x00}, // K
+    {0x7F,0x40,0x40,0x40,0x40,0x00}, // L
+    {0x7F,0x02,0x0C,0x02,0x7F,0x00}, // M
+    {0x7F,0x04,0x08,0x10,0x7F,0x00}, // N
+    {0x3E,0x41,0x41,0x41,0x3E,0x00}, // O
+    {0x7F,0x09,0x09,0x09,0x06,0x00}, // P
+    {0x1E,0x21,0x41,0x41,0x7E,0x00}, // Q
+    {0x7F,0x09,0x19,0x29,0x46,0x00}, // R
+    {0x46,0x49,0x49,0x49,0x31,0x00}, // S
+    {0x01,0x01,0x7F,0x01,0x01,0x00}, // T
+    {0x3F,0x40,0x40,0x40,0x3F,0x00}, // U
+    {0x1F,0x20,0x40,0x20,0x1F,0x00}, // V
+    {0x3F,0x40,0x30,0x40,0x3F,0x00}, // W
+    {0x63,0x14,0x08,0x14,0x63,0x00}, // X
+    {0x07,0x08,0x70,0x08,0x07,0x00}, // Y
+    {0x61,0x51,0x49,0x45,0x43,0x00}, // Z
+    {0x00,0x7F,0x41,0x41,0x00,0x00}, // [
+    {0x02,0x04,0x08,0x10,0x20,0x00}, // 反斜杠
+    {0x00,0x41,0x41,0x7F,0x00,0x00}, // ]
+    {0x04,0x02,0x01,0x02,0x04,0x00}, // ^
+    {0x40,0x40,0x40,0x40,0x40,0x00}, // _
+    {0x00,0x01,0x02,0x04,0x00,0x00}, // \`
+    {0x20,0x54,0x54,0x54,0x78,0x00}, // a
+    {0x7F,0x48,0x44,0x44,0x38,0x00}, // b
+    {0x38,0x44,0x44,0x44,0x28,0x00}, // c
+    {0x38,0x44,0x44,0x48,0x7F,0x00}, // d
+    {0x38,0x54,0x54,0x54,0x18,0x00}, // e
+    {0x08,0x7E,0x09,0x01,0x02,0x00}, // f
+    {0x0C,0x52,0x52,0x52,0x3E,0x00}, // g
+    {0x7F,0x08,0x04,0x04,0x78,0x00}, // h
+    {0x00,0x44,0x7D,0x40,0x00,0x00}, // i
+    {0x20,0x40,0x44,0x3D,0x00,0x00}, // j
+    {0x7F,0x10,0x28,0x44,0x00,0x00}, // k
+    {0x00,0x41,0x7F,0x40,0x00,0x00}, // l
+    {0x7C,0x04,0x78,0x04,0x78,0x00}, // m
+    {0x7C,0x08,0x04,0x04,0x78,0x00}, // n
+    {0x38,0x44,0x44,0x44,0x38,0x00}, // o
+    {0x7C,0x14,0x14,0x14,0x08,0x00}, // p
+    {0x08,0x14,0x14,0x18,0x7C,0x00}, // q
+    {0x7C,0x08,0x04,0x04,0x08,0x00}, // r
+    {0x48,0x54,0x54,0x54,0x24,0x00}, // s
+    {0x04,0x3F,0x44,0x40,0x20,0x00}, // t
+    {0x3C,0x40,0x40,0x20,0x7C,0x00}, // u
+    {0x1C,0x20,0x40,0x20,0x1C,0x00}, // v
+    {0x3C,0x40,0x30,0x40,0x3C,0x00}, // w
+    {0x44,0x28,0x10,0x28,0x44,0x00}, // x
+    {0x0C,0x50,0x50,0x50,0x3C,0x00}, // y
+    {0x44,0x64,0x54,0x4C,0x44,0x00}, // z
+    {0x00,0x08,0x36,0x41,0x00,0x00}, // {
+    {0x00,0x00,0x7F,0x00,0x00,0x00}, // |
+    {0x00,0x41,0x36,0x08,0x00,0x00}, // }
+    {0x08,0x08,0x2A,0x1C,0x08,0x00}, // ~
+};
+
+void OLED_ShowChar(uint8_t x, uint8_t y, uint8_t chr)
+{
+    uint8_t c = chr - ' ';
+    uint8_t i;
+    OLED_SendCmd(0xB0 + y);
+    OLED_SendCmd(x & 0x0F);
+    OLED_SendCmd(0x10 | (x >> 4));
+    for (i = 0; i < 6; i++)
+        OLED_SendData(ASCII_6x8[c][i]);
+}
+
+void OLED_ShowString(uint8_t x, uint8_t y, const char *str)
+{
+    while (*str)
+        OLED_ShowChar(x += 6, y, *str++);
+}
+
+int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();
+    MX_GPIO_Init();
+
+    OLED_Init();
+    OLED_Clear();
+
+    /* 显示效果 */
+    OLED_ShowString(0, 0, " STM32F103C8T6 ");
+    OLED_ShowString(0, 2, " OLED Display  ");
+    OLED_ShowString(0, 4, " I2C: PB6 SCL  ");
+    OLED_ShowString(0, 5, " I2C: PB7 SDA  ");
+    OLED_ShowString(0, 7, "  Welcome!     ");
+
+    uint32_t counter = 0;
+    while (1)
+    {
+        OLED_ShowString(72, 7, "    ");
+        OLED_ShowString(72, 7, (counter % 2) ? ":)" : ":D");
+        counter++;
+        HAL_Delay(1000);
+    }
+}
+
+void SystemClock_Config(void)
+{
+    // CubeMX 自动生成
+}
+
+/*
+【CubeMX 配置】
+I2C1:
+  - I2C Speed: Standard (100kHz) 或 Fast (400kHz)
+  - PB6: I2C1_SCL
+  - PB7: I2C1_SDA
+GPIO: PC13 -> GPIO_Output (板载LED)
+
+【硬件接线】
+OLED VCC -> 3.3V
+OLED GND -> GND
+OLED SCL -> PB6
+OLED SDA -> PB7
+*/`;
+            }
+        }
+
+        function generateOLEDCode() {
+            return `#include "oled.h"
+
+/* OLED 模拟I2C驱动 - 见 main.c 中的完整实现 */`;
+        }
+
+        function generateProjectCubeMX(coreCode) {
+            const configs = {
+                'led_blink': `【CubeMX 配置 - LED闪烁】
+
+1. 选择芯片: STM32F103C8Tx
+2. 时钟: 72MHz (HSE)
+
+3. GPIO配置:
+   - PC13: GPIO_Output, Level High (LED默认灭)
+   (PC13是BluePill板载LED，低电平点亮)
+
+4. 生成代码，Keil中修改main.c的while循环即可`,
+                'btn_led': `【CubeMX 配置 - 按键控制LED】
+
+1. 选择芯片: STM32F103C8Tx
+2. 时钟: 72MHz (HSE)
+
+3. GPIO配置:
+   - PC13: GPIO_Output (板载LED)
+   - PA0:  GPIO_Input, Pull-up (外接按键，按下接地为低)
+
+4. 生成代码，Keil中实现main逻辑
+
+【硬件】
+外接按键: 一端接PA0，另一端接GND`,
+                'pwm_breathe': `【CubeMX 配置 - PWM呼吸灯】
+
+1. 选择芯片: STM32F103C8Tx
+2. 时钟: 72MHz (HSE)
+
+3. TIM2配置:
+   - Channel1: PWM Generation CH1 (PA0)
+   - Prescaler: 71
+   - Counter Period: 999
+   → PWM频率 = 72MHz/(72×1000) = 1kHz
+
+4. GPIO: PC13 -> GPIO_Output (可选指示灯)
+
+【硬件】
+LED正极 -> 330Ω电阻 -> PA0
+LED负极 -> GND
+(PC13板载LED也可单独闪烁用于指示)`,
+                'adc_pot': `【CubeMX 配置 - ADC读取电位器】
+
+1. 选择芯片: STM32F103C8Tx
+2. 时钟: 72MHz (HSE)
+
+3. ADC1配置:
+   - IN0 (PA0): ADC_CHANNEL_0
+   - Rank: 1
+   - Sampling Time: 1.5 Cycles (快速) / 55.5 Cycles (精确)
+
+4. USART1 (用于打印):
+   - Mode: Asynchronous
+   - Baud Rate: 115200
+   - NVIC: USART1_IRQn [√]
+
+5. GPIO: PC13 -> GPIO_Output
+
+【硬件】
+电位器: 中间引脚->PA0，另外两端->3.3V和GND`,
+                'uart_print': `【CubeMX 配置 - 串口打印】
+
+1. 选择芯片: STM32F103C8Tx
+2. 时钟: 72MHz (HSE)
+
+3. USART1:
+   - Mode: Asynchronous
+   - Baud Rate: 115200
+   - Word Length: 8 Bits, Stop Bits: 1, Parity: None
+   - NVIC: USART1_IRQn [√]
+
+4. GPIO: PC13 -> GPIO_Output (板载LED)
+
+【硬件】
+STM32          USB转TTL模块
+PA9 (TX)  -->  RX
+PA10 (RX) -->  TX
+GND       -->  GND
+3.3V      -->  VCC (如果模块需要供电)
+
+或使用HC-05蓝牙模块，TX/RX交叉连接，波特率9600`,
+                'oled_display': `【CubeMX 配置 - OLED显示】
+
+1. 选择芯片: STM32F103C8Tx
+2. 时钟: 72MHz (HSE)
+
+3. I2C1配置:
+   - Mode: I2C
+   - Speed: Standard (100kHz) 或 Fast (400kHz)
+   - PB6: I2C1_SCL
+   - PB7: I2C1_SDA
+
+4. GPIO: PC13 -> GPIO_Output (板载LED)
+
+【硬件接线】
+OLED VCC -> 3.3V
+OLED GND -> GND
+OLED SCL -> PB6 (I2C1_SCL)
+OLED SDA -> PB7 (I2C1_SDA)
+(大多数OLED模块VCC也可接5V，查看模块说明)`,
+            };
+            return configs[coreCode] || '';
+        }
+
+        function generateModuleCode() {
+            const hasMotor = selectedModules.has('l298n') || selectedModules.has('tb6612');
+            const hasBluetooth = selectedModules.has('hc05');
+            const hasUsart = hasBluetooth || selectedModules.has('esp8266');
+
+            const mainCode = generateMainCode(hasMotor, hasBluetooth);
+            document.getElementById('code-main').textContent = mainCode;
+
+            const motorCode = hasMotor ? generateMotorCode() : '// 未选择电机驱动模块';
+            document.getElementById('code-motor').textContent = motorCode;
+
+            const usartCode = hasUsart ? generateUsartCode(hasBluetooth) : '// 未选择通信模块';
+            document.getElementById('code-usart').textContent = usartCode;
+
+            const hasLCD = selectedModules.has('mini12864');
+            const lcdCode = hasLCD ? generateLCDCode() : '// 未选择LCD显示屏';
+            document.getElementById('code-lcd').textContent = lcdCode;
+
+            const cubemxCode = generateCubeMXConfig();
+            document.getElementById('code-cubemx').textContent = cubemxCode;
+
+            // 重置tab
+            document.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.code-block').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.code-tab')[0].classList.add('active');
+            document.getElementById('code-main').classList.add('active');
+
+            document.getElementById('codeModal').classList.add('active');
+        }
     </script>
 </body>
 </html>`
