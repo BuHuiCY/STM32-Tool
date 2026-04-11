@@ -564,17 +564,56 @@
                         <option value="PA7">PA7 (TIM3_CH2)</option>
                     </select>
                 </div>
-                <div class="project-card" data-project="adc-pot" onclick="selectProject('adc-pot')">
-                    <div class="project-icon">📊</div>
-                    <div class="project-name">ADC读取</div>
+                <div class="project-card project-card--has-select" data-project="adc-pot">
+                    <div class="project-card-top" onclick="selectProject('adc-pot')">
+                        <div class="project-icon">📊</div>
+                        <div class="project-name">ADC读取</div>
+                    </div>
+                    <select class="project-pin-select" onchange="updateProjectPin('adc-pot', this.value)" onclick="event.stopPropagation()">
+                        <option value="PA0">ADC: PA0 (CH0)</option>
+                        <option value="PA1">ADC: PA1 (CH1)</option>
+                        <option value="PA2">ADC: PA2 (CH2)</option>
+                        <option value="PA4">ADC: PA4 (CH4)</option>
+                    </select>
+                    <select class="project-pin-select" onchange="updateBtnPin('adc-pot', this.value)" onclick="event.stopPropagation()">
+                        <option value="PC13">LED: PC13</option>
+                        <option value="PB5">LED: PB5</option>
+                        <option value="PA1">LED: PA1</option>
+                        <option value="PA2">LED: PA2</option>
+                    </select>
                 </div>
-                <div class="project-card" data-project="uart-print" onclick="selectProject('uart-print')">
-                    <div class="project-icon">📡</div>
-                    <div class="project-name">串口打印</div>
+                <div class="project-card project-card--has-select" data-project="uart-print">
+                    <div class="project-card-top" onclick="selectProject('uart-print')">
+                        <div class="project-icon">📡</div>
+                        <div class="project-name">串口打印</div>
+                    </div>
+                    <select class="project-pin-select" onchange="updateProjectPin('uart-print', this.value)" onclick="event.stopPropagation()">
+                        <option value="USART1">USART1: PA9/PA10</option>
+                        <option value="USART2">USART2: PA2/PA3</option>
+                        <option value="USART3">USART3: PB10/PB11</option>
+                    </select>
+                    <select class="project-pin-select" onchange="updateBtnPin('uart-print', this.value)" onclick="event.stopPropagation()">
+                        <option value="PC13">LED: PC13</option>
+                        <option value="PB5">LED: PB5</option>
+                        <option value="PA1">LED: PA1</option>
+                        <option value="PA2">LED: PA2</option>
+                    </select>
                 </div>
-                <div class="project-card" data-project="oled-display" onclick="selectProject('oled-display')">
-                    <div class="project-icon">🖥️</div>
-                    <div class="project-name">OLED显示</div>
+                <div class="project-card project-card--has-select" data-project="oled-display">
+                    <div class="project-card-top" onclick="selectProject('oled-display')">
+                        <div class="project-icon">🖥️</div>
+                        <div class="project-name">OLED显示</div>
+                    </div>
+                    <select class="project-pin-select" onchange="updateProjectPin('oled-display', this.value)" onclick="event.stopPropagation()">
+                        <option value="I2C1">I2C1: PB6/PB7</option>
+                        <option value="I2C2">I2C2: PB10/PB11</option>
+                    </select>
+                    <select class="project-pin-select" onchange="updateBtnPin('oled-display', this.value)" onclick="event.stopPropagation()">
+                        <option value="PC13">LED: PC13</option>
+                        <option value="PB5">LED: PB5</option>
+                        <option value="PA1">LED: PA1</option>
+                        <option value="PA2">LED: PA2</option>
+                    </select>
                 </div>
             </div>
 
@@ -1833,9 +1872,12 @@ void LCD_DrawString(uint8_t x, uint8_t y, const char *str)
         // ========== 基础项目 ==========
         let activeProject = null;
         const projectPinState = {
-            'led-blink': { led: 'PC13' },
-            'btn-led':   { led: 'PC13', btn: 'PA0' },
-            'pwm-breathe': { pwm: 'PA0' }
+            'led-blink':   { led: 'PC13' },
+            'btn-led':     { led: 'PC13', btn: 'PA0' },
+            'pwm-breathe': { pwm: 'PA0' },
+            'uart-print':  { usart: 'USART1', led: 'PC13' },
+            'oled-display': { i2c: 'I2C1', led: 'PC13' },
+            'adc-pot':     { adc: 'PA0', led: 'PC13' }
         };
 
         function selectProject(projectId) {
@@ -1860,13 +1902,22 @@ void LCD_DrawString(uint8_t x, uint8_t y, const char *str)
                 card.classList.add('active');
                 // 从select取值初始化pinState
                 const selects = card.querySelectorAll('.project-pin-select');
-                if (selects[0]) projectPinState[projectId] = projectPinState[projectId] || {};
                 if (projectId === 'btn-led') {
                     projectPinState['btn-led'].led = selects[0]?.value || 'PC13';
                     projectPinState['btn-led'].btn = selects[1]?.value || 'PA0';
-                } else {
-                    const key = projectId === 'led-blink' ? 'led' : 'pwm';
-                    projectPinState[projectId][key] = selects[0]?.value || (projectId === 'led-blink' ? 'PC13' : 'PA0');
+                } else if (projectId === 'uart-print') {
+                    projectPinState['uart-print'].usart = selects[0]?.value || 'USART1';
+                    projectPinState['uart-print'].led = selects[1]?.value || 'PC13';
+                } else if (projectId === 'oled-display') {
+                    projectPinState['oled-display'].i2c = selects[0]?.value || 'I2C1';
+                    projectPinState['oled-display'].led = selects[1]?.value || 'PC13';
+                } else if (projectId === 'adc-pot') {
+                    projectPinState['adc-pot'].adc = selects[0]?.value || 'PA0';
+                    projectPinState['adc-pot'].led = selects[1]?.value || 'PC13';
+                } else if (projectId === 'led-blink') {
+                    projectPinState['led-blink'].led = selects[0]?.value || 'PC13';
+                } else if (projectId === 'pwm-breathe') {
+                    projectPinState['pwm-breathe'].pwm = selects[0]?.value || 'PA0';
                 }
                 const cfg = projectConfigs[projectId];
                 cfg.modules.forEach(m => {
@@ -1881,10 +1932,16 @@ void LCD_DrawString(uint8_t x, uint8_t y, const char *str)
             if (projectId === 'led-blink') projectPinState['led-blink'].led = value;
             else if (projectId === 'pwm-breathe') projectPinState['pwm-breathe'].pwm = value;
             else if (projectId === 'btn-led') projectPinState['btn-led'].led = value;
+            else if (projectId === 'uart-print') projectPinState['uart-print'].usart = value;
+            else if (projectId === 'oled-display') projectPinState['oled-display'].i2c = value;
+            else if (projectId === 'adc-pot') projectPinState['adc-pot'].adc = value;
         }
 
         function updateBtnPin(projectId, value) {
             if (projectId === 'btn-led') projectPinState['btn-led'].btn = value;
+            else if (projectId === 'uart-print') projectPinState['uart-print'].led = value;
+            else if (projectId === 'oled-display') projectPinState['oled-display'].led = value;
+            else if (projectId === 'adc-pot') projectPinState['adc-pot'].led = value;
         }
 
         function generateCode() {
@@ -2123,6 +2180,332 @@ ${timer} > Parameter Settings:
 */`;
         }
 
+        function getAdcChannel(pin) {
+            const m = { 'PA0': 'ADC_CHANNEL_0', 'PA1': 'ADC_CHANNEL_1', 'PA2': 'ADC_CHANNEL_2', 'PA4': 'ADC_CHANNEL_4' };
+            return m[pin] || 'ADC_CHANNEL_0';
+        }
+
+        function getAdcInit(pin) {
+            if (pin === 'PA4') return 'MX_ADC2_Init();';
+            return 'MX_ADC1_Init();';
+        }
+
+        function getAdcHandler(pin) {
+            if (pin === 'PA4') return '&hadc2';
+            return '&hadc1';
+        }
+
+        function getUsartData(pin) {
+            const m = {
+                'USART1': { name: 'USART1', tx: 'PA9', rx: 'PA10', init: 'MX_USART1_UART_Init();', handler: 'huart1', irq: 'USART1_IRQn' },
+                'USART2': { name: 'USART2', tx: 'PA2', rx: 'PA3', init: 'MX_USART2_UART_Init();', handler: 'huart2', irq: 'USART2_IRQn' },
+                'USART3': { name: 'USART3', tx: 'PB10', rx: 'PB11', init: 'MX_USART3_UART_Init();', handler: 'huart3', irq: 'USART3_IRQn' },
+            };
+            return m[pin] || m['USART1'];
+        }
+
+        function getI2cData(i2c) {
+            const m = {
+                'I2C1': { name: 'I2C1', scl: 'PB6', sda: 'PB7', init: 'MX_I2C1_Init();' },
+                'I2C2': { name: 'I2C1', scl: 'PB10', sda: 'PB11', init: 'MX_I2C2_Init();' }, // 注意：CubeMX生成I2C2时句柄为hi2c2，但硬件用同一引脚
+            };
+            return m[i2c] || m['I2C1'];
+        }
+
+        function generateAdcPotCode(adcPin, ledPin) {
+            const { port, rcc, pin } = getPortAndRcc(ledPin);
+            const ch = getAdcChannel(adcPin);
+            const adcInit = getAdcInit(adcPin);
+            const adcH = getAdcHandler(adcPin);
+            const usartInit = 'MX_USART1_UART_Init();';
+            const usartH = 'huart1';
+            return `#include "main.h"
+#include <stdio.h>
+
+/* 电位器: 中间脚→${adcPin}，两端→3.3V和GND
+   LED: ${ledPin} */
+#define LED_PORT  ${port}
+#define LED_PIN   ${pin}
+
+void SystemClock_Config(void);
+
+int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();
+    MX_GPIO_Init();
+    ${adcInit}
+    ${usartInit}
+
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    ${rcc}
+    GPIO_InitStruct.Pin = LED_PIN;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(LED_PORT, &GPIO_InitStruct);
+
+    uint32_t adc_value;
+    uint16_t voltage;
+    char buf[64];
+
+    while (1)
+    {
+        HAL_ADC_Start(${adcH});
+        HAL_ADC_PollForConversion(${adcH}, 10);
+        if (HAL_IS_BIT_SET(HAL_ADC_GetState(${adcH}), HAL_ADC_STATE_EOC_REG))
+        {
+            adc_value = HAL_ADC_GetValue(${adcH});
+            voltage = (adc_value * 3300) / 4095;
+            sprintf(buf, "ADC=%lu  Voltage=%umV\\r\\n", adc_value, voltage);
+            HAL_UART_Transmit(&${usartH}, (uint8_t*)buf, strlen(buf), 100);
+            HAL_GPIO_WritePin(LED_PORT, LED_PIN,
+                adc_value > 2048 ? GPIO_PIN_SET : GPIO_PIN_RESET);
+        }
+        HAL_Delay(500);
+    }
+}
+
+void SystemClock_Config(void) { /* CubeMX 自动生成 */ }
+
+/*
+【CubeMX 配置】
+ADC1/2 > ${adcPin}: ${ch}, Sampling: 55.5 Cycles (精确)
+USART1: Async, Baud=115200, NVIC [√]
+${ledPin} → GPIO_Output
+*/`;
+        }
+
+        function generateUartPrintCode(usart, ledPin) {
+            const { port, rcc, pin } = getPortAndRcc(ledPin);
+            const u = getUsartData(usart);
+            return `#include "main.h"
+#include <stdio.h>
+
+/* ${usart}: ${u.tx}=TX, ${u.rx}=RX
+   LED: ${ledPin} */
+#define LED_PORT  ${port}
+#define LED_PIN   ${pin}
+
+void SystemClock_Config(void);
+
+PUTCHAR_PROTOTYPE
+{
+    HAL_UART_Transmit(&${u.handler}, (uint8_t*)&ch, 1, 100);
+    return ch;
+}
+
+int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();
+    MX_GPIO_Init();
+    ${u.init}
+
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    ${rcc}
+    GPIO_InitStruct.Pin = LED_PIN;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(LED_PORT, &GPIO_InitStruct);
+
+    uint32_t counter = 0;
+    printf("\\r\\n===== STM32 ${usart} Ready =====\\r\\n");
+    printf("Baud Rate: 115200\\r\\n===========================\\r\\n");
+
+    while (1)
+    {
+        printf("[%06lu] Hello from STM32!\\r\\n", counter++);
+        HAL_GPIO_TogglePin(LED_PORT, LED_PIN);
+        HAL_Delay(1000);
+    }
+}
+
+void SystemClock_Config(void) { /* CubeMX 自动生成 */ }
+
+/*
+【CubeMX 配置】
+${usart}: Async, Baud=115200, NVIC [√]
+${ledPin} → GPIO_Output
+${u.tx} → USART${usart.slice(-1)}_TX, ${u.rx} → USART${usart.slice(-1)}_RX
+【KEIL】Target Options > C/C++ > Misc Controls: --u _printf_float
+*/`;
+        }
+
+        function generateOledDisplayCode(i2c, ledPin) {
+            const { port, rcc, pin } = getPortAndRcc(ledPin);
+            const ic = getI2cData(i2c);
+            return `#include "main.h"
+
+/* OLED: ${ic.scl}=SCL, ${ic.sda}=SDA (${i2c})
+   LED: ${ledPin} */
+#define LED_PORT  ${port}
+#define LED_PIN   ${pin}
+#define OLED_SCL_PORT  GPIOB
+#define OLED_SDA_PORT  GPIOB
+#define OLED_SCL_PIN   ${ic.scl === 'PB6' ? 'GPIO_PIN_6' : 'GPIO_PIN_10'}
+#define OLED_SDA_PIN   ${ic.scl === 'PB6' ? 'GPIO_PIN_7' : 'GPIO_PIN_11'}
+#define OLED_ADDR  0x78
+
+void SystemClock_Config(void);
+
+static void I2C_SendByte(uint8_t d) {
+    for (int i=0;i<8;i++){
+        HAL_GPIO_WritePin(OLED_SCL_PORT,OLED_SCL_PIN,GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(OLED_SDA_PORT,OLED_SDA_PIN,(d&0x80)?GPIO_PIN_SET:GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(OLED_SCL_PORT,OLED_SCL_PIN,GPIO_PIN_SET);
+        d<<=1;
+    }
+    HAL_GPIO_WritePin(OLED_SCL_PORT,OLED_SCL_PIN,GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(OLED_SDA_PORT,OLED_SDA_PIN,GPIO_PIN_SET);
+    HAL_GPIO_WritePin(OLED_SCL_PORT,OLED_SCL_PIN,GPIO_PIN_SET);
+    HAL_GPIO_WritePin(OLED_SCL_PORT,OLED_SCL_PIN,GPIO_PIN_RESET);
+}
+static void I2C_Start(void){
+    HAL_GPIO_WritePin(OLED_SCL_PORT,OLED_SCL_PIN,GPIO_PIN_SET);
+    HAL_GPIO_WritePin(OLED_SDA_PORT,OLED_SDA_PIN,GPIO_PIN_SET);
+    HAL_GPIO_WritePin(OLED_SDA_PORT,OLED_SDA_PIN,GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(OLED_SCL_PORT,OLED_SCL_PIN,GPIO_PIN_RESET);
+}
+static void I2C_Stop(void){
+    HAL_GPIO_WritePin(OLED_SCL_PORT,OLED_SCL_PIN,GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(OLED_SDA_PORT,OLED_SDA_PIN,GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(OLED_SCL_PORT,OLED_SCL_PIN,GPIO_PIN_SET);
+    HAL_GPIO_WritePin(OLED_SDA_PORT,OLED_SDA_PIN,GPIO_PIN_SET);
+}
+static void OLED_Cmd(uint8_t c){I2C_Start();I2C_SendByte(OLED_ADDR);I2C_SendByte(0x00);I2C_SendByte(c);I2C_Stop();}
+static void OLED_Data(uint8_t d){I2C_Start();I2C_SendByte(OLED_ADDR);I2C_SendByte(0x40);I2C_SendByte(d);I2C_Stop();}
+static void OLED_Init(void){
+    GPIO_InitTypeDef G={0};
+    __HAL_RCC_GPIOB_CLK_ENABLE();
+    G.Pin=OLED_SCL_PIN|OLED_SDA_PIN;G.Mode=GPIO_MODE_OUTPUT_OD;
+    G.Pull=GPIO_NOPULL;G.Speed=GPIO_SPEED_FREQ_HIGH;
+    HAL_GPIO_Init(GPIOB,&G);
+    OLED_Cmd(0xAE);OLED_Cmd(0xD5);OLED_Cmd(0x80);
+    OLED_Cmd(0xA8);OLED_Cmd(0x3F);OLED_Cmd(0xD3);OLED_Cmd(0x00);
+    OLED_Cmd(0x40);OLED_Cmd(0x8D);OLED_Cmd(0x14);OLED_Cmd(0x20);OLED_Cmd(0x02);
+    OLED_Cmd(0xA1);OLED_Cmd(0xC8);OLED_Cmd(0xDA);OLED_Cmd(0x12);
+    OLED_Cmd(0x81);OLED_Cmd(0xCF);OLED_Cmd(0xD9);OLED_Cmd(0xF1);
+    OLED_Cmd(0xDB);OLED_Cmd(0x40);OLED_Cmd(0xA4);OLED_Cmd(0xA6);
+    OLED_Cmd(0x2E);OLED_Cmd(0xAF);
+}
+static void OLED_SetPos(uint8_t x,uint8_t y){
+    OLED_Cmd(0xb0+y);OLED_Cmd(x&0x0F);OLED_Cmd(0x10|(x>>4));
+}
+static void OLED_Clear(void){
+    for(uint8_t i=0;i<8;i++){OLED_Cmd(0xB0+i);OLED_Cmd(0x00);OLED_Cmd(0x10);for(uint8_t j=0;j<128;j++)OLED_Data(0);}
+}
+static void OLED_ShowString(uint8_t x,uint8_t y,char*s){
+    uint8_t i=0;while(s[i]){OLED_SetPos(x+i*6,y);for(uint8_t k=0;k<6;k++)OLED_Data(font6x8[(s[i]-32)*6+k]);i++;}
+}
+static const uint8_t font6x8[] PROGMEM={
+0x00,0x00,0x00,0x00,0x00,0x00, // 空格
+0x00,0x00,0x5F,0x00,0x00,0x00, // !
+0x00,0x07,0x00,0x07,0x00,0x00, // "
+0x14,0x7F,0x14,0x7F,0x14,0x00, // #
+0x24,0x2A,0x7F,0x2A,0x12,0x00, // $
+0x43,0x33,0x08,0x66,0x61,0x00, // %
+0x36,0x49,0x55,0x22,0x50,0x00, // &
+0x00,0x00,0x07,0x00,0x00,0x00, // '
+0x00,0x3C,0x42,0x81,0x7E,0x00, // (
+0x00,0x7E,0x81,0x42,0x3C,0x00, // )
+0x14,0x08,0x3E,0x08,0x14,0x00, // *
+0x08,0x08,0x3E,0x08,0x08,0x00, // +
+0x00,0xA0,0x60,0x00,0x00,0x00, // ,
+0x08,0x08,0x08,0x08,0x08,0x00, // -
+0x00,0x60,0x60,0x00,0x00,0x00, // .
+0x20,0x10,0x08,0x04,0x02,0x00, // /
+0x3E,0x51,0x49,0x45,0x3E,0x00, // 0
+0x00,0x42,0x7F,0x40,0x00,0x00, // 1
+0x42,0x61,0x51,0x49,0x46,0x00, // 2
+0x21,0x41,0x45,0x4B,0x31,0x00, // 3
+0x18,0x14,0x12,0x7F,0x10,0x00, // 4
+0x27,0x45,0x45,0x45,0x39,0x00, // 5
+0x3C,0x4A,0x49,0x49,0x30,0x00, // 6
+0x01,0x71,0x09,0x05,0x03,0x00, // 7
+0x36,0x49,0x49,0x49,0x36,0x00, // 8
+0x06,0x49,0x49,0x29,0x1E,0x00, // 9
+0x00,0x36,0x36,0x00,0x00,0x00, // :
+0x00,0x56,0x36,0x00,0x00,0x00, // ;
+0x08,0x14,0x22,0x41,0x00,0x00, // <
+0x14,0x14,0x14,0x14,0x14,0x00, // =
+0x00,0x41,0x22,0x14,0x08,0x00, // >
+0x02,0x01,0x51,0x09,0x06,0x00, // ?
+0x3E,0x41,0x5D,0x49,0x4E,0x00, // @
+0x7E,0x11,0x11,0x11,0x7E,0x00, // A
+0x7F,0x49,0x49,0x49,0x36,0x00, // B
+0x3E,0x41,0x41,0x41,0x22,0x00, // C
+0x7F,0x41,0x41,0x22,0x1C,0x00, // D
+0x7F,0x49,0x49,0x49,0x41,0x00, // E
+0x7F,0x09,0x09,0x09,0x01,0x00, // F
+0x3E,0x41,0x49,0x49,0x7A,0x00, // G
+0x7F,0x08,0x08,0x08,0x7F,0x00, // H
+0x00,0x41,0x7F,0x41,0x00,0x00, // I
+0x70,0x40,0x40,0x40,0x3F,0x00, // J
+0x7F,0x08,0x14,0x22,0x41,0x00, // K
+0x7F,0x40,0x40,0x40,0x40,0x00, // L
+0x7F,0x02,0x0C,0x02,0x7F,0x00, // M
+0x7F,0x04,0x08,0x10,0x7F,0x00, // N
+0x3E,0x41,0x41,0x41,0x3E,0x00, // O
+0x7F,0x09,0x09,0x09,0x06,0x00, // P
+0x3E,0x41,0x51,0x21,0x5E,0x00, // Q
+0x7F,0x09,0x19,0x29,0x46,0x00, // R
+0x26,0x49,0x49,0x49,0x32,0x00, // S
+0x01,0x01,0x7F,0x01,0x01,0x00, // T
+0x3F,0x40,0x40,0x40,0x3F,0x00, // U
+0x1F,0x20,0x40,0x20,0x1F,0x00, // V
+0x3F,0x40,0x38,0x40,0x3F,0x00, // W
+0x63,0x14,0x08,0x14,0x63,0x00, // X
+0x07,0x08,0x70,0x08,0x07,0x00, // Y
+0x61,0x51,0x49,0x45,0x43,0x00, // Z
+0x00,0x7F,0x41,0x41,0x00,0x00, // [
+0x02,0x04,0x08,0x10,0x20,0x00, // 反斜杠
+0x00,0x41,0x41,0x7F,0x00,0x00, // ]
+0x04,0x02,0x01,0x02,0x04,0x00, // ^
+0x40,0x40,0x40,0x40,0x40,0x00, // _
+0x00,0x01,0x02,0x04,0x00,0x00, // `
+};
+
+int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();
+    MX_GPIO_Init();
+
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    ${rcc}
+    GPIO_InitStruct.Pin = LED_PIN;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(LED_PORT, &GPIO_InitStruct);
+
+    OLED_Init();
+    OLED_Clear();
+    OLED_ShowString(0,0," STM32 Ready!");
+    OLED_ShowString(0,2,"I2C: ${i2c}");
+    OLED_ShowString(0,4,"SCL: ${ic.scl} SDA: ${ic.sda}");
+    OLED_ShowString(0,6,"Have Fun! ^_^");
+
+    uint32_t cnt = 0;
+    while (1)
+    {
+        HAL_GPIO_TogglePin(LED_PORT, LED_PIN);
+        HAL_Delay(500);
+    }
+}
+
+void SystemClock_Config(void) { /* CubeMX 自动生成 */ }
+
+/*
+【CubeMX 配置】
+${i2c}: I2C mode, Speed=100kHz
+${ic.scl} → I2C${i2c.slice(-1)}_SCL, ${ic.sda} → I2C${i2c.slice(-1)}_SDA
+${ledPin} → GPIO_Output
+*/`;
+        }
+
         function generateProjectMainCode(coreCode) {
             switch (coreCode) {
                 case 'led_blink':
@@ -2138,136 +2521,24 @@ ${timer} > Parameter Settings:
                     return generatePwmBreatheCode(projectPinState['pwm-breathe'].pwm);
 
                 case 'adc_pot':
-                    return `#include "main.h"
-#include "adc.h"
-#include "usart.h"
-
-/* 电位器: 中间引脚接PA0，另外两端接3.3V和GND
-   LED: PC13 (可选，显示ADC值大小) */
-#define LED_PORT  GPIOC
-#define LED_PIN   GPIO_PIN_13
-
-void SystemClock_Config(void);
-
-int main(void)
-{
-    HAL_Init();
-    SystemClock_Config();
-    MX_GPIO_Init();
-    MX_ADC1_Init();
-    MX_USART1_UART_Init();  // 打印ADC值到串口
-
-    GPIO_InitTypeDef GPIO_InitStruct = {0};
-    __HAL_RCC_GPIOC_CLK_ENABLE();
-    GPIO_InitStruct.Pin = LED_PIN;
-    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-    GPIO_InitStruct.Pull = GPIO_NOPULL;
-    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-    HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-
-    uint32_t adc_value;
-    uint16_t voltage;  // mV
-
-    char buf[64];
-
-    while (1)
-    {
-        // 启动ADC转换
-        HAL_ADC_Start(&hadc1);
-        HAL_ADC_PollForConversion(&hadc1, 10);
-
-        if (HAL_IS_BIT_SET(HAL_ADC_GetState(&hadc1), HAL_ADC_STATE_EOC_REG))
-        {
-            adc_value = HAL_ADC_GetValue(&hadc1);
-            voltage = (adc_value * 3300) / 4095;  // 12位ADC，参考电压3.3V
-
-            // 打印到串口
-            sprintf(buf, "ADC=%lu  Voltage=%umV\\r\\n", adc_value, voltage);
-            HAL_UART_Transmit(&huart1, (uint8_t*)buf, strlen(buf), 100);
-
-            // 可选：LED指示ADC值大小
-            HAL_GPIO_WritePin(LED_PORT, LED_PIN,
-                adc_value > 2048 ? GPIO_PIN_SET : GPIO_PIN_RESET);
-        }
-
-        HAL_Delay(500);
-    }
-}
-
-void SystemClock_Config(void)
-{
-    // CubeMX 自动生成
-}
-
-/*
-【CubeMX 配置】
-ADC1 > IN0 (PA0):
-  - Rank: ADC_CHANNEL_0
-  - Sampling Time: 1.5 Cycles (最小，可改为55.5Cycles提高精度)
-USART1:
-  - Baud Rate: 115200
-  - NVIC: USART1 global interrupt [√]
-*/`;
+                    return generateAdcPotCode(
+                        projectPinState['adc-pot'].adc,
+                        projectPinState['adc-pot'].led
+                    );
 
                 case 'uart_print':
-                    return `#include "main.h"
-#include <stdio.h>
-#include <string.h>
-
-/* USART1: PA9=TX, PA10=RX
-   用USB转TTL模块或蓝牙连接电脑串口助手，波特率115200 */
-
-void SystemClock_Config(void);
-
-/* 重定向printf到USART1 */
-PUTCHAR_PROTOTYPE
-{
-    HAL_UART_Transmit(&huart1, (uint8_t*)&ch, 1, 100);
-    return ch;
-}
-
-int main(void)
-{
-    HAL_Init();
-    SystemClock_Config();
-    MX_GPIO_Init();
-    MX_USART1_UART_Init();
-
-    uint32_t counter = 0;
-
-    printf("\\r\\n===== STM32 UART Ready =====\\r\\n");
-    printf("System Clock: 72MHz\\r\\n");
-    printf("Baud Rate: 115200\\r\\n");
-    printf("===========================\\r\\n");
-
-    while (1)
-    {
-        printf("[%06lu] Hello from STM32! ADC_demo=%lu\\r\\n", counter++, 1234);
-        HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);  // LED指示运行
-        HAL_Delay(1000);
-    }
-}
-
-void SystemClock_Config(void)
-{
-    // CubeMX 自动生成
-}
-
-/*
-【CubeMX 配置】
-USART1:
-  - Mode: Asynchronous
-  - Baud Rate: 115200
-  - Word Length: 8 Bits, Stop Bits: 1, Parity: None
-  - NVIC: USART1 global interrupt [√]
-GPIO: PC13 -> GPIO_Output (板载LED)
-
-【KEIL/STM32CubeIDE 使用方法】
-在KEIL中，需在Target Options > C/C++ > Misc Controls 添加:
-  --u _printf_float (否则浮点数打印会出错)
-*/`;
+                    return generateUartPrintCode(
+                        projectPinState['uart-print'].usart,
+                        projectPinState['uart-print'].led
+                    );
 
                 case 'oled_display':
+                    return generateOledDisplayCode(
+                        projectPinState['oled-display'].i2c,
+                        projectPinState['oled-display'].led
+                    );
+
+
                     return `#include "main.h"
 #include "oled.h"
 
@@ -2594,42 +2865,59 @@ OLED SDA -> PB7
 LED正极 -> 330Ω电阻 -> ${P}
 LED负极 -> GND`,
 
-                'adc_pot': `【CubeMX 配置 - ADC读取电位器】
+                'adc_pot': (() => {
+                    const A = pinState?.adc || 'PA0';
+                    const adCh = { 'PA0':'ADC_CHANNEL_0','PA1':'ADC_CHANNEL_1','PA2':'ADC_CHANNEL_2','PA4':'ADC_CHANNEL_4' };
+                    const adcNum = A === 'PA4' ? '2' : '1';
+                    return `【CubeMX 配置 - ADC读取电位器】
 
 1. 选择芯片: STM32F103C8Tx
 2. 时钟: 72MHz (HSE)
 
-3. ADC1配置:
-   - IN0 (PA0): ADC_CHANNEL_0
-   - Sampling Time: 1.5 Cycles (快速) / 55.5 Cycles (精确)
+3. ADC${adcNum}配置:
+   - ${A}: ${adCh[A]}
+   - Sampling Time: 55.5 Cycles (精确)
 
-4. USART1: Mode=Async, Baud=115200, NVIC [√]
-5. GPIO: PC13 -> GPIO_Output
+4. USART1: Async, Baud=115200, NVIC [√]
+5. ${L} → GPIO_Output
 
 【硬件】
-电位器: 中间引脚->PA0，另外两端->3.3V和GND`,
+电位器: 中间脚→${A}，两端→3.3V和GND`;
+                })(),
 
-                'uart_print': `【CubeMX 配置 - 串口打印】
+                'uart_print': (() => {
+                    const U = pinState?.usart || 'USART1';
+                    const uMap = { 'USART1':{tx:'PA9',rx:'PA10'},'USART2':{tx:'PA2',rx:'PA3'},'USART3':{tx:'PB10',rx:'PB11'} };
+                    const u = uMap[U] || uMap['USART1'];
+                    return `【CubeMX 配置 - 串口打印】
 
 1. 选择芯片: STM32F103C8Tx
 2. 时钟: 72MHz (HSE)
 
-3. USART1: Mode=Async, Baud=115200, NVIC [√]
-4. GPIO: PC13 -> GPIO_Output (板载LED)
+3. ${U}: Async, Baud=115200, NVIC [√]
+   - ${u.tx} → ${U}_TX, ${u.rx} → ${U}_RX
+4. ${L} → GPIO_Output
 
 【硬件】
-STM32 -> USB转TTL: PA9→RX, PA10→TX, GND→GND`,
+STM32 → USB转TTL: ${u.tx}→RX, ${u.rx}→TX, GND→GND`;
+                })(),
 
-                'oled_display': `【CubeMX 配置 - OLED显示】
+                'oled_display': (() => {
+                    const Ic = pinState?.i2c || 'I2C1';
+                    const iMap = { 'I2C1':{scl:'PB6',sda:'PB7'},'I2C2':{scl:'PB10',sda:'PB11'} };
+                    const im = iMap[Ic] || iMap['I2C1'];
+                    return `【CubeMX 配置 - OLED显示】
 
 1. 选择芯片: STM32F103C8Tx
 2. 时钟: 72MHz (HSE)
 
-3. I2C1: Mode=I2C, Speed=100kHz, PB6=SCL, PB7=SDA
-4. GPIO: PC13 -> GPIO_Output (板载LED)
+3. ${Ic}: I2C, Speed=100kHz
+   - ${im.scl} → ${Ic}_SCL, ${im.sda} → ${Ic}_SDA
+4. ${L} → GPIO_Output
 
 【硬件】
-OLED VCC→3.3V, GND→GND, SCL→PB6, SDA→PB7`,
+OLED: VCC→3.3V, GND→GND, SCL→${im.scl}, SDA→${im.sda}`;
+                })(),
             };
             return configs[coreCode] || '';
         }
